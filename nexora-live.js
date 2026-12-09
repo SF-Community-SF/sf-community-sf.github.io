@@ -21,7 +21,7 @@ const session=setPersistence(auth,inMemoryPersistence).then(()=>{ready=true;draw
 function node(tag,cls,value){const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e}
 function button(label,fn,cls="secondary"){const e=node("button",cls,label);e.type="button";e.onclick=fn;return e}
 function tile(label,value){const t=node("div","tile");t.append(node("p","",label),node("div","num",value));return t}
-function stop(){epoch++;stopUsers?.();stopUsers=null;listeners.forEach(fn=>fn());listeners.clear();members.clear();waiting.clear();errors.clear();usersReady=false;usersError="";baseline=false;known.clear();alerts=[];}
+function stop(){epoch++;stopUsers?.();stopUsers=null;listeners.forEach(fn=>fn());listeners.clear();members.clear();waiting.clear();errors.clear();usersReady=false;usersError="";baseline=false;known.clear();knownClients.clear();alerts=[];}
 function draw(){
  if(!root?.isConnected||!active)return;
  root.replaceChildren();
@@ -46,7 +46,7 @@ function draw(){
 
 }
 
-let tab="overview",period="month",filter="all",searchText="",finance={},saveFinance=()=>{},alerts=[],known=new Map(),baseline=false;
+let tab="overview",period="month",filter="all",searchText="",finance={},saveFinance=()=>{},alerts=[],known=new Map(),knownClients=new Set(),baseline=false;
 const dayFmt=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Lima",year:"numeric",month:"2-digit",day:"2-digit"});
 const dayKey=d=>dayFmt.formatToParts(d).filter(p=>["year","month","day"].includes(p.type)).map(p=>p.value).join("-");
 const dateText=d=>d?.toLocaleString("es-PE",{timeZone:"America/Lima"})||"Fecha no registrada";
@@ -63,7 +63,8 @@ function selected(orders){const today=dayKey(new Date()),week=dayRange(7)[0];ret
 function notices(all){
  const current=new Map(all.map(o=>[o.key,o.status]));
  if(baseline){for(const o of all){if(!known.has(o.key))alerts.unshift({text:"Nuevo pedido: "+o.product,date:new Date()});else if(known.get(o.key)!==o.status)alerts.unshift({text:o.product+" → "+(labels[o.status]||o.status),date:new Date()})}}
- baseline=true;known=current;alerts=alerts.slice(0,40);
+ if(baseline){for(const [uid,m] of members)if(!knownClients.has(uid))alerts.unshift({text:"Nuevo cliente: "+m.name,date:new Date()})}
+ knownClients=new Set(members.keys());baseline=true;known=current;alerts=alerts.slice(0,40);
 }
 function chart(orders){
  const e=section("Evolución de ventas","Pedidos completados · últimos 14 días · hora Perú");
@@ -115,7 +116,7 @@ function renderDashboard(){
  if(!members.size)list.append(node("p","empty","No hay clientes registrados."));e.append(list);root.append(e);
  }else if(tab==="finance")root.append(financePanel(all));
  else if(tab==="products"){const e=section("Productos más vendidos","Ranking calculado de pedidos completados. No refleja el inventario ni permite editar precios.");e.append(productList(orders));root.append(e)}
- else if(tab==="activity"){const e=section("Actividad en tiempo real","Avisos de nuevos pedidos y cambios de estado detectados desde que abriste esta sección.");const list=node("div","list");for(const a of alerts){const r=node("div","item"),d=node("div","grow");d.append(node("b","",a.text),node("small","",dateText(a.date)));r.append(d);list.append(r)}if(!alerts.length)list.append(node("p","empty","No se han detectado novedades durante esta sesión."));e.append(list);const h=section("Historial de pedidos","Movimientos registrados por fecha de creación, no auditoría completa de la tienda.");h.append(ordersList(all,30));root.append(e,h)}
+ else if(tab==="activity"){const e=section("Actividad en tiempo real","Avisos de nuevos clientes, pedidos y cambios de estado detectados desde que abriste esta sección.");const list=node("div","list");for(const a of alerts){const r=node("div","item"),d=node("div","grow");d.append(node("b","",a.text),node("small","",dateText(a.date)));r.append(d);list.append(r)}if(!alerts.length)list.append(node("p","empty","No se han detectado novedades durante esta sesión."));e.append(list);const h=section("Historial de pedidos","Movimientos registrados por fecha de creación, no auditoría completa de la tienda.");h.append(ordersList(all,30));root.append(e,h)}
  root.append(node("p","ainote","Conexión de solo lectura · se actualiza mientras esta sección está abierta."));
 }
 

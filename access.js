@@ -40,7 +40,7 @@ function screen(next) {
   el("password").minLength = mode === "register" ? 8 : 1;
   el("password").autocomplete = mode === "register" ? "new-password" : "current-password";
   el("accessSubmit").textContent = login ? "Entrar" : recovery ? "Enviar enlace" : "Crear cuenta";
-  el("accessHint").textContent = login ? "Escribe tu usuario de Gmail sin @gmail.com." : recovery ? "Te enviaremos un enlace para elegir otra contraseña." : "Tu usuario será la parte de tu Gmail que aparece antes de la arroba. Elige una contraseña de al menos 8 caracteres para SF Community.";
+  el("accessHint").textContent = login ? "Puedes usar tu usuario o tu correo completo." : recovery ? "Te enviaremos un enlace para elegir otra contraseña." : "Tu usuario será la parte de tu Gmail que aparece antes de la arroba. Elige una contraseña de al menos 8 caracteres para SF Community.";
   for (const button of document.querySelectorAll("[data-access]")) button.hidden = button.dataset.access === mode;
 }
 
@@ -125,7 +125,7 @@ form.onsubmit = async event => {
   busy = true;
   el("accessSubmit").disabled = true;
   const input = el("identifier").value.trim().toLowerCase();
-  const email = mode === "login" ? input + "@gmail.com" : input;
+  const email = mode === "login" && !input.includes("@") ? input + "@gmail.com" : input;
   const password = el("password").value;
   notice.textContent = "Un momento…";
   try {

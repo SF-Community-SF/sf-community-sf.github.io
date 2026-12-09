@@ -46,7 +46,7 @@ function draw(){
 
 }
 
-let tab="overview",period="month",filter="all",searchText="",finance={},saveFinance=()=>{},alerts=[],known=new Map(),knownClients=new Set(),baseline=false;
+let latestMonthly=null;let tab="overview",period="month",filter="all",searchText="",finance={},saveFinance=()=>{},alerts=[],known=new Map(),knownClients=new Set(),baseline=false;
 const dayFmt=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Lima",year:"numeric",month:"2-digit",day:"2-digit"});
 const dayKey=d=>dayFmt.formatToParts(d).filter(p=>["year","month","day"].includes(p.type)).map(p=>p.value).join("-");
 const dateText=d=>d?.toLocaleString("es-PE",{timeZone:"America/Lima"})||"Fecha no registrada";
@@ -91,6 +91,9 @@ function financePanel(all){
 }
 function renderDashboard(){
  const all=Array.from(members.values()).flatMap(m=>m.orders),orders=selected(all),sales=completed(orders);
+ const monthlySales=completed(all.filter(o=>o.date&&monthKey(o.date)===monthKey(new Date())));
+ const costs=finance.costs||{},expenses=Array.isArray(finance.expenses)?finance.expenses:[];
+ latestMonthly={month:monthKey(new Date()),sales:hasPrice(monthlySales)?total(monthlySales):null,orders:monthlySales.length,customers:members.size,cost:monthlySales.every(o=>Number.isSafeInteger(costs[o.key]))?monthlySales.reduce((a,o)=>a+costs[o.key],0):null,expenses:expenses.filter(x=>typeof x.date==="string"&&x.date.slice(0,7)===monthKey(new Date())).reduce((a,x)=>a+(Number.isSafeInteger(x.cents)?x.cents:0),0),at:Date.now()};
  notices(all);
  const nav=node("div","nx-tabs");
  for(const [key,label] of [["overview","Resumen"],["orders","Pedidos"],["clients","Clientes"],["finance","Finanzas"],["products","Productos"],["activity","Actividad"]]){const b=button(label+(key==="activity"&&alerts.length?" ("+alerts.length+")":""),()=>{tab=key;draw()},tab===key?"primary":"secondary");b.setAttribute("aria-pressed",String(tab===key));nav.append(b)}
@@ -150,9 +153,10 @@ async function connectAccount(){
  catch(e){message=e.code==="auth/unauthorized-domain"?"Firebase aún no autoriza el dominio sf-community-sf.github.io. Añádelo a Authentication → Settings → Authorized domains del proyecto Nexora.":e.code==="auth/popup-closed-by-user"?"Se cerró la ventana de acceso.":e.code==="auth/popup-blocked"?"Permite las ventanas emergentes para conectar Nexora.":"No fue posible conectar la cuenta. Comprueba la sesión de Google y vuelve a intentar.";}
  finally{connecting=false;draw()}
 }
-async function disconnect(){stop();message="";try{await signOut(auth)}catch{message="No se pudo cerrar la sesión de Nexora."}draw()}
-onAuthStateChanged(auth,user=>{if(!active)return;stop();if(isAdmin(user))subscribe(user);else draw()});
+async function disconnect(){latestMonthly=null;stop();message="";try{await signOut(auth)}catch{message="No se pudo cerrar la sesión de Nexora."}draw()}
+onAuthStateChanged(auth,user=>{if(!isAdmin(user))latestMonthly=null;if(!active)return;stop();if(isAdmin(user))subscribe(user);else draw()});
 window.sfNexoraLive={
+ getMonthly(){return isAdmin(auth.currentUser)&&latestMonthly?{...latestMonthly}:null},
  mount(element,settings,save){root=element;if(settings!==undefined)finance=settings||{};if(typeof save==="function")saveFinance=save;if(!active){active=true;if(isAdmin(auth.currentUser))subscribe(auth.currentUser)}draw()},
  unmount(){active=false;stop();root=null}
 };

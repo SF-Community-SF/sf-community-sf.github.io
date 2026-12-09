@@ -1,0 +1,182 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {
+  getAuth, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  sendEmailVerification, sendPasswordResetEmail, onAuthStateChanged,
+  setPersistence, browserSessionPersistence
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyD3rl-4-C0A4lV9X7t_eAissGVw_W1EUd8",
+  authDomain: "sf-community-4d712.firebaseapp.com",
+  projectId: "sf-community-4d712",
+  appId: "1:1054298836328:web:924c5e23697b80612a1add"
+});
+const auth = getAuth(app);
+const endpoint = "https://sf-community-4d712-default-rtdb.firebaseio.com/workspaces/";
+const el = id => document.getElementById(id);
+const form = el("accessForm");
+const notice = el("notice");
+const pending = el("syncStatus");
+let mode = "login";
+let busy = false;
+let opened = false;
+let revision = 0;
+let queue = Promise.resolve();
+let writes = 0;
+let failed = false;
+
+function screen(next) {
+  mode = next;
+  form.reset();
+  notice.textContent = "";
+  const login = mode === "login";
+  const recovery = mode === "reset";
+  el("accessTitle").textContent = login ? "Iniciar sesión" : recovery ? "Recuperar contraseña" : "Crear mi cuenta";
+  el("identifierLabel").textContent = login ? "Usuario" : "Correo electrónico";
+  el("identifier").type = login ? "text" : "email";
+  el("identifier").autocomplete = login ? "username" : "email";
+  el("passwordRow").hidden = recovery;
+  el("password").disabled = recovery;
+  el("password").minLength = mode === "register" ? 8 : 1;
+  el("password").autocomplete = mode === "register" ? "new-password" : "current-password";
+  el("accessSubmit").textContent = login ? "Entrar" : recovery ? "Enviar enlace" : "Crear cuenta";
+  el("accessHint").textContent = login ? "Escribe tu usuario de Gmail sin @gmail.com." : recovery ? "Te enviaremos un enlace para elegir otra contraseña." : "Tu usuario será la parte de tu Gmail que aparece antes de la arroba. Elige una contraseña de al menos 8 caracteres para SF Community.";
+  for (const button of document.querySelectorAll("[data-access]")) button.hidden = button.dataset.access === mode;
+}
+
+async function request(user, method, data) {
+  const token = await user.getIdToken();
+  const url = new URL(endpoint + encodeURIComponent(user.uid) + ".json");
+  url.searchParams.set("auth", token);
+  const options = { method, cache: "no-store", referrerPolicy: "no-referrer" };
+  if (data) { options.headers = {"Content-Type":"application/json"}; options.body = JSON.stringify(data); }
+  const response = await fetch(url, options);
+  if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? "access-denied" : "sync-failed");
+  return response.json();
+}
+
+function persist(payload) {
+  if (failed) return;
+  const user = auth.currentUser;
+  writes++;
+  pending.textContent = "Guardando…";
+  queue = queue.then(async () => {
+    if (failed) return;
+    await request(user, "PUT", {revision: revision + 1, payload});
+    revision++;
+  }).catch(() => {
+    failed = true;
+    pending.textContent = "No se guardaron los últimos cambios. Comprueba tu conexión o vuelve a abrir el panel si lo editaste en otro dispositivo.";
+    document.querySelector(".shell").inert = true;
+    el("retryPanel").hidden = false;
+  }).finally(() => {
+    writes--;
+    if (!writes && !failed) pending.textContent = "";
+  });
+}
+
+window.addEventListener("beforeunload", event => {
+  if (writes) { event.preventDefault(); event.returnValue = ""; }
+});
+async function openWorkspace(user) {
+  const saved = await request(user, "GET");
+  if (auth.currentUser?.uid !== user.uid) return;
+  revision = saved?.revision || 0;
+  const legacyKey = "sf-workspace-v2";
+  const legacy = localStorage.getItem(legacyKey);
+  let data = saved ? JSON.parse(saved.payload) : null;
+  if (!data && legacy) {
+    data = JSON.parse(legacy);
+    await request(user, "PUT", {revision: 1, payload: legacy});
+    revision = 1;
+    localStorage.removeItem(legacyKey);
+  } else if (saved && saved.payload === legacy) {
+    localStorage.removeItem(legacyKey);
+  }
+  opened = true;
+  window.startWorkspace(data, persist);
+  el("gate").hidden = true;
+  document.querySelector(".shell").hidden = false;
+}
+for (const button of document.querySelectorAll("[data-access]")) {
+  button.onclick = () => { if (!busy) screen(button.dataset.access); };
+}
+el("retryPanel").onclick = () => location.reload();
+el("logout").onclick = async () => { await queue; await signOut(auth); location.replace("./"); };
+
+const ownerDigest = "2675cab45e96ab1511349afcd04098663feca8655dabf477c250602b66120057";
+async function invited(email) {
+  const hash = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(email));
+  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2,"0")).join("") === ownerDigest;
+}
+function friendly(error) {
+  if (error.code === "auth/too-many-requests") return "Hubo varios intentos. Espera unos minutos y vuelve a probar.";
+  if (error.code === "auth/network-request-failed" || error instanceof TypeError) return "No se pudo conectar. Comprueba tu conexión y vuelve a intentar.";
+  if (error.code === "auth/weak-password" || error.code === "auth/password-does-not-meet-requirements") return "Elige una contraseña más larga.";
+  if (error.code === "auth/email-already-in-use") return "Ya existe una cuenta. Inicia sesión o recupera tu contraseña.";
+  if (error.message === "access-denied") return "Esta cuenta no tiene acceso al panel.";
+  if (error.code === "auth/invalid-credential" || error.code === "auth/wrong-password" || error.code === "auth/user-not-found") return "Revisa tu usuario y contraseña.";
+  return "No se pudo completar la operación. Vuelve a intentarlo.";
+}
+
+form.onsubmit = async event => {
+  event.preventDefault();
+  if (busy) return;
+  busy = true;
+  el("accessSubmit").disabled = true;
+  const input = el("identifier").value.trim().toLowerCase();
+  const email = mode === "login" ? input + "@gmail.com" : input;
+  const password = el("password").value;
+  notice.textContent = "Un momento…";
+  try {
+    if (mode === "reset") {
+      if (await invited(email)) await sendPasswordResetEmail(auth,email);
+      screen("login");
+      notice.textContent = "Si el correo está registrado, recibirás un enlace. Revisa también Spam.";
+    } else if (mode === "register") {
+      if (!await invited(email)) throw new Error("access-denied");
+      const {user} = await createUserWithEmailAndPassword(auth,email,password);
+      await sendEmailVerification(user);
+      await signOut(auth);
+      screen("login");
+      notice.textContent = "Abre el enlace de verificación en tu correo. Después entra con tu usuario y contraseña.";
+    } else {
+      if (!await invited(email)) throw new Error("access-denied");
+      const {user} = await signInWithEmailAndPassword(auth,email,password);
+      if (!user.emailVerified) {
+        await sendEmailVerification(user);
+        await signOut(auth);
+        notice.textContent = "Verifica tu cuenta con el enlace que enviamos a tu correo y vuelve a entrar.";
+      } else {
+        await openWorkspace(user);
+      }
+    }
+  } catch (error) {
+    if (!opened && auth.currentUser) await signOut(auth).catch(() => {});
+    notice.textContent = friendly(error);
+  } finally {
+    busy = false;
+    el("accessSubmit").disabled = false;
+    el("password").value = "";
+  }
+};
+
+screen("login");
+notice.textContent = "Conectando con Firebase…";
+try {
+  await setPersistence(auth, browserSessionPersistence);
+  onAuthStateChanged(auth,async user => {
+    if (opened && !user) { location.replace("./"); return; }
+    if (busy || opened) return;
+    if (notice.textContent === "Conectando con Firebase…") notice.textContent = "";
+    if (user?.emailVerified) {
+      busy = true;
+      try { await openWorkspace(user); }
+      catch (error) { notice.textContent = friendly(error); await signOut(auth); }
+      finally { busy = false; }
+    }
+    el("accessSubmit").disabled = false;
+  });
+} catch {
+  notice.textContent = "Permite el almacenamiento de sesión en este navegador y recarga la página.";
+}

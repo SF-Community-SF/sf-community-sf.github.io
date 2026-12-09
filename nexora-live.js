@@ -1,6 +1,6 @@
 // Read-only Nexora integration. No order or customer writes, no copies in SF workspace.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, setPersistence, browserSessionPersistence, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, setPersistence, inMemoryPersistence, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const app=initializeApp({
@@ -17,7 +17,7 @@ const labels={pending:"Pendiente",verified:"Verificado",processing:"En proceso",
 const monthFormat=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Lima",year:"numeric",month:"2-digit"});
 const monthKey=date=>monthFormat.formatToParts(date).filter(p=>p.type==="year"||p.type==="month").map(p=>p.value).join("-");
 let root=null,active=false,stopUsers=null,epoch=0,members=new Map(),listeners=new Map(),waiting=new Set(),errors=new Set(),usersReady=false,usersError="",message="",ready=false,connecting=false;
-const session=setPersistence(auth,browserSessionPersistence).then(()=>{ready=true;draw()}).catch(()=>{message="No se pudo habilitar el almacenamiento de sesión.";draw()});
+const session=setPersistence(auth,inMemoryPersistence).then(()=>{ready=true;draw()}).catch(()=>{message="No se pudo iniciar la sesión independiente de Nexora.";draw()});
 function node(tag,cls,value){const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e}
 function button(label,fn,cls="secondary"){const e=node("button",cls,label);e.type="button";e.onclick=fn;return e}
 function tile(label,value){const t=node("div","tile");t.append(node("p","",label),node("div","num",value));return t}

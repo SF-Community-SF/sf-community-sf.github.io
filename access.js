@@ -94,7 +94,7 @@ async function openWorkspace(user) {
     localStorage.removeItem(legacyKey);
   }
   opened = true;
-  window.startWorkspace(data, persist);
+  window.startWorkspace(data, persist, user.displayName || user.email?.split("@")[0] || "Usuario");
   el("gate").hidden = true;
   document.querySelector(".shell").hidden = false;
 }

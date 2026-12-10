@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/fireba
 import {
   getAuth, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   sendEmailVerification, sendPasswordResetEmail, onAuthStateChanged,
-  setPersistence, browserSessionPersistence
+  setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 const app = initializeApp({
@@ -20,6 +20,7 @@ const pending = el("syncStatus");
 let mode = "login";
 let busy = false;
 let opened = false;
+let openedUid = null;
 let revision = 0;
 let queue = Promise.resolve();
 let writes = 0;
@@ -40,7 +41,7 @@ function screen(next) {
   el("password").minLength = mode === "register" ? 8 : 1;
   el("password").autocomplete = mode === "register" ? "new-password" : "current-password";
   el("accessSubmit").textContent = login ? "Entrar" : recovery ? "Enviar enlace" : "Crear cuenta";
-  el("accessHint").textContent = login ? "Puedes usar tu usuario o tu correo completo." : recovery ? "Te enviaremos un enlace para elegir otra contraseña." : "Tu usuario será la parte de tu Gmail que aparece antes de la arroba. Elige una contraseña de al menos 8 caracteres para SF Community.";
+  el("accessHint").textContent = login ? "Puedes usar tu usuario o tu correo completo. La sesión seguirá iniciada en este navegador hasta que pulses Salir." : recovery ? "Te enviaremos un enlace para elegir otra contraseña." : "Tu usuario será la parte de tu Gmail que aparece antes de la arroba. Elige una contraseña de al menos 8 caracteres para SF Community.";
   for (const button of document.querySelectorAll("[data-access]")) button.hidden = button.dataset.access === mode;
 }
 
@@ -93,8 +94,12 @@ async function openWorkspace(user) {
   } else if (saved && saved.payload === legacy) {
     localStorage.removeItem(legacyKey);
   }
-  opened = true;
+  if (auth.currentUser?.uid !== user.uid) return;
   window.startWorkspace(data, persist, user.displayName || user.email?.split("@")[0] || "Usuario");
+  openedUid = user.uid;
+  opened = true;
+  pending.textContent = "";
+  el("retryPanel").hidden = true;
   el("gate").hidden = true;
   document.querySelector(".shell").hidden = false;
 }
@@ -164,19 +169,32 @@ form.onsubmit = async event => {
 screen("login");
 notice.textContent = "Conectando con Firebase…";
 try {
-  await setPersistence(auth, browserSessionPersistence);
+  await setPersistence(auth, browserLocalPersistence);
   onAuthStateChanged(auth,async user => {
-    if (opened && !user) { location.replace("./"); return; }
+    if (opened && user?.uid !== openedUid) { document.querySelector(".shell").hidden = true; location.replace("./"); return; }
     if (busy || opened) return;
     if (notice.textContent === "Conectando con Firebase…") notice.textContent = "";
     if (user?.emailVerified) {
       busy = true;
-      try { await openWorkspace(user); }
-      catch (error) { notice.textContent = friendly(error); await signOut(auth); }
-      finally { busy = false; }
+      try {
+        notice.textContent = "Restaurando tu sesión…";
+        if (!user.email || !await invited(user.email.toLowerCase())) throw new Error("access-denied");
+        await openWorkspace(user);
+      } catch (error) {
+        notice.textContent = friendly(error);
+        if (error.message === "access-denied" || ["auth/user-disabled","auth/user-token-expired","auth/invalid-user-token"].includes(error.code)) {
+          await signOut(auth).catch(() => {});
+        } else {
+          notice.textContent = "Tu sesión sigue iniciada, pero no se pudo cargar el panel. Reintenta sin introducir tu contraseña.";
+          pending.textContent = "No se pudo abrir el panel.";
+          el("retryPanel").hidden = false;
+        }
+      } finally { busy = false; }
     }
     el("accessSubmit").disabled = false;
   });
 } catch {
-  notice.textContent = "Permite el almacenamiento de sesión en este navegador y recarga la página.";
+  notice.textContent = "Permite el almacenamiento del navegador para conservar la sesión y recarga la página.";
+  el("retryPanel").hidden = false;
+  pending.textContent = "No se pudo activar la sesión persistente.";
 }

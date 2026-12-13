@@ -21,7 +21,9 @@ let mode = "login";
 let busy = false;
 let opened = false;
 let openedUid = null;
+let stopTasks = () => {};
 let revision = 0;
+let workspaceVersion = {};
 let queue = Promise.resolve();
 let writes = 0;
 let failed = false;
@@ -63,7 +65,7 @@ function persist(payload) {
   pending.textContent = "Guardando…";
   queue = queue.then(async () => {
     if (failed) return;
-    await request(user, "PUT", {revision: revision + 1, payload});
+    await request(user, "PUT", {revision: revision + 1, payload, ...workspaceVersion});
     revision++;
   }).catch(() => {
     failed = true;
@@ -80,9 +82,26 @@ window.addEventListener("beforeunload", event => {
   if (writes) { event.preventDefault(); event.returnValue = ""; }
 });
 async function openWorkspace(user) {
+  if (!user.emailVerified || !user.email) throw new Error("access-denied");
+  const digest = await emailDigest(user.email.toLowerCase());
+  if (!invitedDigests.has(digest)) throw new Error("access-denied");
+  if (digest !== ownerDigest) {
+    const slot = collaboratorSlots.get(digest);
+    if (slot !== "nexora") throw new Error("access-denied");
+    const { startAssignedWorkspace } = await import("./role-tasks.js?v=3");
+    if (auth.currentUser?.uid !== user.uid) return;
+    stopTasks = startAssignedWorkspace(app, user.email.toLowerCase(), async () => { await signOut(auth); location.replace("./"); });
+    openedUid = user.uid;
+    opened = true;
+    el("gate").hidden = true;
+    pending.textContent = "";
+    el("retryPanel").hidden = true;
+    return;
+  }
   const saved = await request(user, "GET");
   if (auth.currentUser?.uid !== user.uid) return;
   revision = saved?.revision || 0;
+  workspaceVersion = saved?.accessVersion === 2 ? {accessVersion: 2} : {};
   const legacyKey = "sf-workspace-v2";
   const legacy = (await emailDigest(user.email.toLowerCase())) === ownerDigest ? localStorage.getItem(legacyKey) : null;
   let data = saved ? JSON.parse(saved.payload) : null;
@@ -95,13 +114,24 @@ async function openWorkspace(user) {
     localStorage.removeItem(legacyKey);
   }
   if (auth.currentUser?.uid !== user.uid) return;
-  window.startWorkspace(data, persist, user.displayName || user.email?.split("@")[0] || "Usuario");
+  const [, progress] = await Promise.all([
+    import("./businesses.js?v=1d7d3c4"),
+    import("./assignment-progress.js?v=2")
+  ]);
+  if (auth.currentUser?.uid !== user.uid) return;
+  const workspace = window.startWorkspace(data, persist, user.displayName || user.email.split("@")[0], progress);
   openedUid = user.uid;
   opened = true;
   pending.textContent = "";
   el("retryPanel").hidden = true;
   el("gate").hidden = true;
   document.querySelector(".shell").hidden = false;
+  import("./role-tasks.js?v=3").then(({addAssignmentManager}) => {
+    if (auth.currentUser?.uid === user.uid) {
+      stopTasks = addAssignmentManager(app, workspace, async email =>
+        collaboratorSlots.get(await emailDigest(email)) === "nexora");
+    }
+  }).catch(() => { workspace.receiveAssignments([], "Avance parcial. No se pudieron cargar las tareas de Nexora. Recarga el panel."); });
 }
 for (const button of document.querySelectorAll("[data-access]")) {
   button.onclick = () => { if (!busy) screen(button.dataset.access); };
@@ -110,7 +140,8 @@ el("retryPanel").onclick = () => location.reload();
 el("logout").onclick = async () => { await queue; await signOut(auth); location.replace("./"); };
 
 const ownerDigest = "2675cab45e96ab1511349afcd04098663feca8655dabf477c250602b66120057";
-const invitedDigests = new Set([ownerDigest, "fdfa84d286b20859462391bedf4848923c4be7a62c5a21064973fd919655cedd"]);
+const collaboratorSlots = new Map([["fdfa84d286b20859462391bedf4848923c4be7a62c5a21064973fd919655cedd", "nexora"]]);
+const invitedDigests = new Set([ownerDigest, ...collaboratorSlots.keys()]);
 async function emailDigest(email) {
   const hash = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(email));
   return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2,"0")).join("");
@@ -134,7 +165,8 @@ form.onsubmit = async event => {
   busy = true;
   el("accessSubmit").disabled = true;
   const input = el("identifier").value.trim().toLowerCase();
-  const email = mode === "login" && !input.includes("@") ? input + "@gmail.com" : input;
+  const identifier = mode === "login" && input === "stiven" ? "stiven20eduu" : input;
+  const email = mode === "login" && !identifier.includes("@") ? identifier + "@gmail.com" : identifier;
   const password = el("password").value;
   notice.textContent = "Un momento…";
   try {
@@ -182,7 +214,12 @@ notice.textContent = "Conectando con Firebase…";
 try {
   await setPersistence(auth, browserLocalPersistence);
   onAuthStateChanged(auth,async user => {
-    if (opened && user?.uid !== openedUid) { document.querySelector(".shell").hidden = true; location.replace("./"); return; }
+    if (opened && user?.uid !== openedUid) {
+      stopTasks();
+      document.body.replaceChildren();
+      location.replace("./");
+      return;
+    }
     if (busy || opened) return;
     if (notice.textContent === "Conectando con Firebase…") notice.textContent = "";
     if (user?.emailVerified) {

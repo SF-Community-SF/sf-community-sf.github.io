@@ -1,0 +1,29 @@
+name: Pruebas de permisos SF
+on:
+  push:
+    branches: [sf-role-permissions]
+    paths:
+      - "index.html"
+      - "role-tasks.js"
+      - "access.js"
+      - 'database.rules.example.json'
+      - 'assignment-progress.js'
+      - 'tests/**'
+      - '.github/workflows/sf-permissions.yml'
+permissions:
+  contents: read
+jobs:
+  permissions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/progress.test.mjs
+      - run: npm install --no-save --no-audit --no-fund firebase@11.10.0 @firebase/rules-unit-testing@4.0.1 firebase-tools@14.12.0 playwright-core@1.55.1
+      - run: npx firebase emulators:exec --project demo-sf-community --config tests/firebase.json --only database "node tests/permissions.mjs"
+      - run: node tests/ui.cjs

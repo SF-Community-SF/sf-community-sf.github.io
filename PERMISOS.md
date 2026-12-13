@@ -1,19 +1,20 @@
-# SF Community · Permisos y avance
+# SF Community · Panel compartido
 
-Stiven entra con su alias o su correo verificado. Abre **Asignar tareas** y vincula una sola vez el correo de la cuenta invitada de Nexora. El correo se valida y se guarda en el espacio privado de Stiven. Elige un proyecto y escribe la actividad. Solo Stiven puede reabrirla. Con **Quitar** se retira la actividad compartida y se recalcula el avance. Las actividades privadas se mantienen.
+Stiven y Nexora entran por la misma página. Ambas cuentas deben tener el correo verificado. Se conserva el acceso de Stiven por alias y correo.
 
-Nexora entra con su correo verificado o con el usuario que precede a la arroba. Solo ve **Mis tareas**, el proyecto de cada tarea y su estado. Puede marcar las actividades como completadas. El cliente de Nexora no lee el espacio privado ni carga los módulos de empresas o ventas.
+## Qué puede hacer cada cuenta
 
-## Datos y cálculo
+- **Stiven** administra los proyectos, las actividades y las tareas. En **Mis trabajos** ve sus propias tareas y el estado de los trabajos de Nexora. Desde **Asignar tareas** puede asignar, completar, reabrir y retirar trabajos.
+- **Nexora** consulta el resumen, los proyectos con sus actividades y las tareas generales. En **Mis trabajos** puede filtrar sus asignaciones y completarlas. El resto del panel compartido es de solo lectura.
+- Los trabajos completados desde esta versión indican la cuenta que los completó y la hora de Lima. Al reabrir se limpia la marca de finalización. Las tareas antiguas sin fecha mantienen su estado sin atribuirles una hora ficticia.
 
-- El espacio privado conserva el formato de `workspaces/$uid`, con `revision` y `payload`. Se comprueba el incremento de la revisión en cada escritura.
-- Las tareas compartidas están en `taskAssignments/$member/$task`. La clave del miembro es el correo con comas en lugar de puntos. La clave de cada actividad incluye el identificador del proyecto y una clave generada por Firebase. Cada actividad contiene únicamente `project`, `name` y `done`. Solo Stiven crea o elimina tareas. Nexora puede establecer `done` en `true` para una tarea existente.
-- La portada y la ficha calculan el porcentaje de actividades completadas sobre el total de actividades privadas y compartidas del proyecto. Cada actividad cuenta una vez. Las tareas personales quedan fuera de ese cálculo. Sin actividades se conserva el estado manual del proyecto.
-- Las tareas anteriores sin identificador se vinculan solo cuando existe un proyecto con ese nombre y es único. Si hay ambigüedad, Stiven puede reasignarlas desde el gestor y retirar la entrada anterior.
-- Si la consulta falla, se indica que el avance es parcial. No se guardan copias de las asignaciones en el espacio privado.
+## Separación de datos
 
-## Verificación y activación
+- El espacio completo de Stiven permanece en `workspaces/$uid`. El cliente de Nexora no lee esa ruta.
+- Una vez vinculada la cuenta, al abrir el espacio de Stiven y tras cada guardado se publica un resumen en `sharedPanels/nexora`. Contiene proyectos, categorías, actividades y tareas con sus estados. El servidor comprueba que la revisión coincida con la actual. Las finanzas, enlaces, credenciales, contactos y datos del perfil quedan fuera del resumen. Solo las dos cuentas verificadas pueden leerlo.
+- Los trabajos siguen en `taskAssignments/$member/$task`. La clave del miembro es el correo con comas en lugar de puntos. Las asignaciones incluyen el identificador del proyecto en la clave y se combinan con sus actividades para calcular el porcentaje de avance. El avance general mide el número de proyectos y tareas generales completados respecto del total. Cada actividad cuenta una sola vez.
+- El colaborador puede cambiar el estado de una tarea suya existente a completada. La fecha de finalización utiliza la hora del servidor. El administrador conserva el control de la asignación.
 
-Las pruebas de GitHub Actions usan datos ficticios. El flujo de la rama ejecuta pruebas de cálculo, el emulador oficial de Realtime Database y Chrome con Firebase simulado. La prueba de interfaz comprueba las dos vistas y la actualización entre ventanas. La de reglas comprueba accesos permitidos y denegados por separado.
+## Pruebas
 
-La plantilla de reglas reproduce las reglas de Realtime Database observadas en SF Community con un marcador para el correo del propietario. Es una referencia para las pruebas. La aplicación usa las reglas ya publicadas y no requiere desplegar la plantilla, migrar datos ni cambiar la tienda.
+GitHub Actions ejecuta las pruebas del cálculo, el emulador de Realtime Database con cuentas ficticias y las pruebas de interfaz en Chrome con datos simulados. La plantilla de reglas contiene marcadores de correo para las pruebas. Los correos reales se configuran en Firebase.

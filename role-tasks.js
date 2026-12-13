@@ -1,4 +1,5 @@
-import { getDatabase, ref, onValue, push, child, set, remove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+import {memberPanel, attribution} from "./shared-panel.js?v=4";
+import { getDatabase, ref, onValue, push, child, set, remove, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
 const dbURL = "https://sf-community-4d712-default-rtdb.firebaseio.com";
 const inbox = email => "taskAssignments/" + email.replaceAll(".", ",");
@@ -17,6 +18,15 @@ function statusLine() {
   const p = element("p");
   p.setAttribute("role", "status"); p.setAttribute("aria-live", "polite");
   return p;
+}
+function taskEntries(snapshot) {
+    const data = snapshot.val() || {};
+    return Object.entries(data).filter(([, t]) => t && typeof t.project === "string" && typeof t.name === "string" && typeof t.done === "boolean")
+      .map(([id,t]) => {
+        // The live schema accepts only name, project and done. Keep the project ID in the key.
+        const match = /^p([0-9]+)_/.exec(id);
+        return [id,{...t,task:t.name,projectId:match?.[1]}];
+      });
 }
 function bindList(app, email, list, status, workspace, controls = []) {
   const database = getDatabase(app, dbURL);
@@ -43,13 +53,7 @@ function bindList(app, email, list, status, workspace, controls = []) {
     enable(true);
     if (!saving) status.textContent = "";
     list.replaceChildren();
-    const data = snapshot.val() || {};
-    const entries = Object.entries(data).filter(([, t]) => t && typeof t.project === "string" && typeof t.name === "string" && typeof t.done === "boolean")
-      .map(([id,t]) => {
-        // The live schema accepts only name, project and done. Keep the project ID in the key.
-        const match = /^p([0-9]+)_/.exec(id);
-        return [id,{...t,task:t.name,projectId:match?.[1]}];
-      });
+    const entries = taskEntries(snapshot);
     if (workspace) {
       const projects = workspace.projectOptions();
       const unlinked = entries.some(([, t]) => projects.filter(p =>
@@ -61,9 +65,12 @@ function bindList(app, email, list, status, workspace, controls = []) {
       const row = element("div", undefined, "item");
       const info = element("div", undefined, "grow");
       info.append(element("b", task.task), element("p", task.project));
+      if (attribution(task)) info.append(element("small", attribution(task)));
       row.append(info, element("span", task.done ? "Completada" : "Pendiente", "tag"));
       const toggle = button(task.done ? "Reabrir" : "Completar", () =>
-        run(toggle, () => set(ref(database, path + "/" + id + "/done"), !task.done)), "primary");
+        run(toggle, () => update(child(tasksRef,id), task.done
+          ? {done:false,completedAt:null,byAdmin:null}
+          : {done:true,completedAt:serverTimestamp(),byAdmin:true})), "primary");
       if (workspace || !task.done) row.append(toggle);
       if (workspace) {
         const del = button("Quitar", () => {
@@ -82,19 +89,20 @@ function bindList(app, email, list, status, workspace, controls = []) {
     stop(); window.removeEventListener("beforeunload", beforeUnload);
   } };
 }
-export function startAssignedWorkspace(app, email, logout) {
-  document.querySelector(".shell").hidden = true;
-  const main = element("main");
-  main.id = "assignedWorkspace";
-  main.style.cssText = "max-width:850px;margin:0 auto;padding:24px 12px";
-  const card = element("section", undefined, "glass body");
-  const head = element("div", undefined, "head");
-  const titles = element("div");
-  titles.append(element("h1", "Mis tareas"), element("p", "Solo las tareas que te asignaron."));
-  head.append(titles, button("Salir", logout));
-  const status = statusLine(), list = element("div", undefined, "list");
-  card.append(head, status, list); main.append(card); document.body.append(main);
-  return bindList(app, email, list, status, null).stop;
+export function startAssignedWorkspace(app, email) {
+  const db = getDatabase(app,dbURL);
+  const tasks = ref(db,inbox(email));
+  const panel = memberPanel(id => update(child(tasks,id),{done:true,completedAt:serverTimestamp()}));
+  const stopPanel = onValue(ref(db,"sharedPanels/nexora"),snapshot => {
+    try {
+      const value = snapshot.val();
+      if (!value) return panel.setData(null,"Esperando la primera sincronización de Stiven.");
+      panel.setData(JSON.parse(value.payload));
+    } catch { panel.setData(null,"No se pudo leer el resumen del equipo."); }
+  }, () => panel.setData(null,"No se pudo consultar el panel compartido."));
+  const stopWork = onValue(tasks,snapshot => panel.setWork(taskEntries(snapshot)),
+    () => panel.setWork([],"No se pudieron consultar tus trabajos."));
+  return () => {stopWork();stopPanel();panel.stop();};
 }
 export function addAssignmentManager(app, workspace, isRecipient) {
   const logout = document.getElementById("logout");
@@ -103,7 +111,7 @@ export function addAssignmentManager(app, workspace, isRecipient) {
   const title = element("h2", "Asignar tareas");
   title.id = "assignmentTitle";
   dialog.setAttribute("aria-labelledby", title.id);
-  const sub = element("p", "Colaborador: Nexora. Solo recibirá el nombre del proyecto, la tarea y su estado.");
+  const sub = element("p", "Colaborador: Nexora. Puede consultar el panel y completar sus propios trabajos.");
   const form = element("form");
   const projectLabel = element("label", "Proyecto");
   const project = element("select");
@@ -180,6 +188,7 @@ export function addAssignmentManager(app, workspace, isRecipient) {
     }
     dialog.showModal();
   });
+  open.id = "sfManageWork";
   logout.before(open);
   return () => { stopped = true; manager?.stop(); };
 }

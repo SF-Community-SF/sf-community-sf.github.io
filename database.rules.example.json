@@ -4,41 +4,30 @@
     ".write": false,
     "workspaces": {
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
-        ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE' && newData.exists()",
-        ".validate": "newData.hasChildren(['revision','payload']) && newData.child('revision').isNumber() && newData.child('payload').isString() && ((!data.exists() && newData.child('revision').val() === 1) || (data.exists() && newData.child('revision').val() === data.child('revision').val() + 1))",
-        "revision": {
-          ".validate": "newData.isNumber()"
-        },
-        "payload": {
-          ".validate": "newData.isString()"
-        },
-        "$other": {
-          ".validate": false
-        }
+        ".read": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE' && auth.uid === $uid",
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE' && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['revision','payload']) && newData.child('revision').isNumber() && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1) && newData.child('payload').isString() && (!data.child('accessVersion').exists() || newData.child('accessVersion').val() === 2)"
       }
     },
-    "assignedTasks": {
-      "nexora": {
-        ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === 'OWNER_EMAIL_HERE' || auth.token.email === 'NEXORA_EMAIL_HERE')",
-        "$taskId": {
-          ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
-          ".validate": "newData.hasChildren(['project','task','done']) && (newData.child('projectId').exists() || (data.exists() && !data.child('projectId').exists()))",
-          "project": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 150"
+    "taskAssignments": {
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
+      ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
+      "$member": {
+        ".read": "auth != null && auth.token.email_verified === true && auth.token.email === $member.replace(',', '.')",
+        "$task": {
+          ".validate": "newData.hasChildren(['name','project','done'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 250"
           },
-          "task": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 150"
+          "project": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 180"
           },
           "done": {
-            ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'NEXORA_EMAIL_HERE' && data.exists() && newData.isBoolean()",
+            ".write": "auth != null && auth.token.email_verified === true && auth.token.email === $member.replace(',', '.') && data.isBoolean() && newData.val() === true",
             ".validate": "newData.isBoolean()"
           },
           "$other": {
             ".validate": false
-          },
-          "projectId": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
           }
         }
       }

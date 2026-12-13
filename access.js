@@ -23,6 +23,7 @@ let opened = false;
 let openedUid = null;
 let stopTasks = () => {};
 let revision = 0;
+let workspaceVersion = {};
 let queue = Promise.resolve();
 let writes = 0;
 let failed = false;
@@ -64,7 +65,7 @@ function persist(payload) {
   pending.textContent = "Guardando…";
   queue = queue.then(async () => {
     if (failed) return;
-    await request(user, "PUT", {revision: revision + 1, payload});
+    await request(user, "PUT", {revision: revision + 1, payload, ...workspaceVersion});
     revision++;
   }).catch(() => {
     failed = true;
@@ -87,9 +88,9 @@ async function openWorkspace(user) {
   if (digest !== ownerDigest) {
     const slot = collaboratorSlots.get(digest);
     if (slot !== "nexora") throw new Error("access-denied");
-    const { startAssignedWorkspace } = await import("./role-tasks.js?v=2");
+    const { startAssignedWorkspace } = await import("./role-tasks.js?v=3");
     if (auth.currentUser?.uid !== user.uid) return;
-    stopTasks = startAssignedWorkspace(app, async () => { await signOut(auth); location.replace("./"); });
+    stopTasks = startAssignedWorkspace(app, user.email.toLowerCase(), async () => { await signOut(auth); location.replace("./"); });
     openedUid = user.uid;
     opened = true;
     el("gate").hidden = true;
@@ -100,6 +101,7 @@ async function openWorkspace(user) {
   const saved = await request(user, "GET");
   if (auth.currentUser?.uid !== user.uid) return;
   revision = saved?.revision || 0;
+  workspaceVersion = saved?.accessVersion === 2 ? {accessVersion: 2} : {};
   const legacyKey = "sf-workspace-v2";
   const legacy = (await emailDigest(user.email.toLowerCase())) === ownerDigest ? localStorage.getItem(legacyKey) : null;
   let data = saved ? JSON.parse(saved.payload) : null;
@@ -124,8 +126,11 @@ async function openWorkspace(user) {
   el("retryPanel").hidden = true;
   el("gate").hidden = true;
   document.querySelector(".shell").hidden = false;
-  import("./role-tasks.js?v=2").then(({addAssignmentManager}) => {
-    if (auth.currentUser?.uid === user.uid) stopTasks = addAssignmentManager(app, workspace);
+  import("./role-tasks.js?v=3").then(({addAssignmentManager}) => {
+    if (auth.currentUser?.uid === user.uid) {
+      stopTasks = addAssignmentManager(app, workspace, async email =>
+        collaboratorSlots.get(await emailDigest(email)) === "nexora");
+    }
   }).catch(() => { workspace.receiveAssignments([], "Avance parcial. No se pudieron cargar las tareas de Nexora. Recarga el panel."); });
 }
 for (const button of document.querySelectorAll("[data-access]")) {

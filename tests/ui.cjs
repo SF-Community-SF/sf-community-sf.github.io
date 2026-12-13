@@ -1,5 +1,5 @@
 const fs=require('fs'), {chromium}=require('playwright-core'),assert=require('assert/strict');
-const guestEmail='guest@example.test';
+const guestEmail='team.member.sf@example.test';
 const hash=email=>require('node:crypto').createHash('sha256').update(email).digest('hex');
 const app='https://sf.local/';
 const mockAuth=`
@@ -8,9 +8,9 @@ export const signInWithEmailAndPassword=async(a,email)=>{sessionStorage.setItem(
 export const onAuthStateChanged=(a,f)=>{const email=sessionStorage.getItem('email'); if(email)signInWithEmailAndPassword(a,email).then(r=>f(r.user));else f(null)}
 `;
 const database=`
-export const getDatabase=()=>({}),ref=(_,path)=>path, push=p=>p+'/id1';
+export const getDatabase=()=>({}),ref=(_,path)=>path, push=p=>({key:'id1'}),child=(p,k)=>p+'/'+k;
 export function onValue(path,fn,fail){
- if(path!=='assignedTasks/nexora')throw Error('unexpected path');
+ if(path!=='taskAssignments/team,member,sf@example,test')throw Error('unexpected path');
  if(location.search==='?deny'){fail();return ()=>{}}
  window.send=()=>fn({val:()=>JSON.parse(localStorage.getItem('data')||'{}')});
  window.addEventListener('storage',send);send();return ()=>window.removeEventListener('storage',send);
@@ -33,7 +33,7 @@ export const remove=p=>set(p,null);
   let url=new URL(r.request().url()),f=url.pathname.split('/').pop()||'index.html';
   if(p===guest&&(/workspaces|businesses|nexora-live/.test(url.href)))bad.push(f);
   if(url.host.endsWith('firebaseio.com')){
-   if(r.request().method()==='PUT')writes.push(r.request().postDataJSON());
+   if(r.request().method()==='PUT'){writes.push(r.request().postDataJSON());Object.assign(payload,JSON.parse(writes.at(-1).payload))}
    return r.fulfill({json:{revision:4,payload:JSON.stringify(payload)}})
   }
   if(url.host==='www.gstatic.com')return r.fulfill({contentType:'text/javascript',body:f==='firebase-database.js'?database:f==='firebase-auth.js'?mockAuth:'export const initializeApp=()=>({})'});
@@ -55,8 +55,13 @@ export const remove=p=>set(p,null);
  const pct=admin.locator('[data-sf-project="1"] .sf-project-pct');
  assert.equal(await pct.innerText(),'100%');
  await btn(admin,'Asignar tareas').click();
+ await admin.fill('#assignmentManager input[type=email]','other@example.test');
+ await btn(admin,'Vincular a Nexora').click();
+ await admin.getByText(/El correo no coincide/).waitFor();
+ await admin.fill('#assignmentManager input[type=email]',guestEmail);
+ await btn(admin,'Vincular a Nexora').click();
  await admin.selectOption('dialog#assignmentManager select','1');
- await admin.fill('#assignmentManager input','Tarea <prueba>');
+ await admin.fill('#assignmentManager input:not([type=email])','Tarea <prueba>');
  await btn(admin,'Asignar a Nexora').click();
  await btn(admin,'Cerrar').click();
  await btn(guest,'Completar').waitFor();
@@ -72,12 +77,16 @@ export const remove=p=>set(p,null);
  await admin.waitForFunction(()=>document.querySelector('details[open] .project-progress span')?.textContent==='100%');
  assert.equal(await admin.inputValue('#step-1'),'borrador');
  await guest.reload();
- await btn(guest,'Reabrir').click();
+ await guest.getByText('Completada',{exact:true}).waitFor();
+ assert.equal(await btn(guest,'Reabrir').count(),0);
+ await btn(admin,'Asignar tareas').click();
+ await btn(admin,'Reabrir').click();
+ await btn(admin,'Cerrar').click();
  await admin.waitForFunction(()=>document.querySelector('details[open] .project-progress span')?.textContent==='50%');
  await admin.click('[data-step-add="1"]');
  await admin.waitForTimeout(100);
  assert.equal(await detail.innerText(),'33%');
- assert.equal(writes.length,1);assert.ok(!writes[0].payload.includes('Tarea <prueba>'));
+ assert.equal(writes.length,2);assert.ok(!writes[1].payload.includes('Tarea <prueba>'));
  await admin.setViewportSize({width:360,height:760});
  await fits(admin,'.top');
  await btn(admin,'Asignar tareas').click();

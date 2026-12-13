@@ -177,7 +177,11 @@ if (new URLSearchParams(location.search).get("vista") === "portafolio") {
   back.href="./"; back.className="secondary"; back.textContent="Volver al panel";
   $("content").replaceChildren(back,frame);
 }
-return {projectOptions, receiveAssignments};
+return {
+  projectOptions, receiveAssignments,
+  get recipient() { return db.assignmentRecipient || ''; },
+  rememberRecipient(email) { db.assignmentRecipient = email; save(); }
+};
 };
 </script><script>
 (() => {
@@ -195,4 +199,4 @@ return {projectOptions, receiveAssignments};
   window.addEventListener("pagehide", hidePassword);
 })();
 </script>
-<script type="module" src="./access.js?v=role-permissions-2"></script></body></html>
+<script type="module" src="./access.js?v=role-permissions-3"></script></body></html>

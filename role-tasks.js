@@ -1,7 +1,7 @@
-import { getDatabase, ref, onValue, push, set, remove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+import { getDatabase, ref, onValue, push, child, set, remove } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
 const dbURL = "https://sf-community-4d712-default-rtdb.firebaseio.com";
-const slot = "nexora";
+const inbox = email => "taskAssignments/" + email.replaceAll(".", ",");
 const element = (tag, text, cls) => {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
@@ -18,9 +18,10 @@ function statusLine() {
   p.setAttribute("role", "status"); p.setAttribute("aria-live", "polite");
   return p;
 }
-function bindList(app, list, status, workspace, controls = []) {
+function bindList(app, email, list, status, workspace, controls = []) {
   const database = getDatabase(app, dbURL);
-  const tasksRef = ref(database, "assignedTasks/" + slot);
+  const path = inbox(email);
+  const tasksRef = ref(database, path);
   let available = false, saving = false;
   const beforeUnload = event => {
     if (saving) { event.preventDefault(); event.returnValue = ""; }
@@ -43,7 +44,12 @@ function bindList(app, list, status, workspace, controls = []) {
     if (!saving) status.textContent = "";
     list.replaceChildren();
     const data = snapshot.val() || {};
-    const entries = Object.entries(data).filter(([, t]) => t && typeof t.project === "string" && typeof t.task === "string" && typeof t.done === "boolean");
+    const entries = Object.entries(data).filter(([, t]) => t && typeof t.project === "string" && typeof t.name === "string" && typeof t.done === "boolean")
+      .map(([id,t]) => {
+        // The live schema accepts only name, project and done. Keep the project ID in the key.
+        const match = /^p([0-9]+)_/.exec(id);
+        return [id,{...t,task:t.name,projectId:match?.[1]}];
+      });
     if (workspace) {
       const projects = workspace.projectOptions();
       const unlinked = entries.some(([, t]) => projects.filter(p =>
@@ -57,11 +63,11 @@ function bindList(app, list, status, workspace, controls = []) {
       info.append(element("b", task.task), element("p", task.project));
       row.append(info, element("span", task.done ? "Completada" : "Pendiente", "tag"));
       const toggle = button(task.done ? "Reabrir" : "Completar", () =>
-        run(toggle, () => set(ref(database, "assignedTasks/" + slot + "/" + id + "/done"), !task.done)), "primary");
-      row.append(toggle);
+        run(toggle, () => set(ref(database, path + "/" + id + "/done"), !task.done)), "primary");
+      if (workspace || !task.done) row.append(toggle);
       if (workspace) {
         const del = button("Quitar", () => {
-          if (confirm("¿Retirar esta tarea de Nexora?")) run(del, () => remove(ref(database, "assignedTasks/" + slot + "/" + id)));
+          if (confirm("¿Retirar esta tarea de Nexora?")) run(del, () => remove(ref(database, path + "/" + id)));
         });
         row.append(del);
       }
@@ -76,7 +82,7 @@ function bindList(app, list, status, workspace, controls = []) {
     stop(); window.removeEventListener("beforeunload", beforeUnload);
   } };
 }
-export function startAssignedWorkspace(app, logout) {
+export function startAssignedWorkspace(app, email, logout) {
   document.querySelector(".shell").hidden = true;
   const main = element("main");
   main.id = "assignedWorkspace";
@@ -88,9 +94,9 @@ export function startAssignedWorkspace(app, logout) {
   head.append(titles, button("Salir", logout));
   const status = statusLine(), list = element("div", undefined, "list");
   card.append(head, status, list); main.append(card); document.body.append(main);
-  return bindList(app, list, status, null).stop;
+  return bindList(app, email, list, status, null).stop;
 }
-export function addAssignmentManager(app, workspace) {
+export function addAssignmentManager(app, workspace, isRecipient) {
   const logout = document.getElementById("logout");
   const dialog = element("dialog");
   dialog.id = "assignmentManager";
@@ -113,17 +119,52 @@ export function addAssignmentManager(app, workspace) {
   header.append(title, close);
   dialog.append(header, sub, form, status, list);
   document.body.append(dialog);
-  const manager = bindList(app, list, status, workspace, [add]);
+  let manager, stopped = false;
+  const setup = element("form");
+  const emailLabel = element("label", "Confirma el correo de Nexora una sola vez");
+  const address = element("input");
+  address.type = "email"; address.required = true; address.autocomplete = "off";
+  address.placeholder = "Correo de la cuenta invitada";
+  emailLabel.append(address);
+  const connect = element("button", "Vincular a Nexora", "primary");
+  connect.type = "submit";
+  setup.append(emailLabel, connect);
+  form.before(setup);
+  form.hidden = true;
+  async function link(email, remember) {
+    if (manager || stopped) return;
+    connect.disabled = true;
+    const valid = await isRecipient(email);
+    if (stopped) return;
+    connect.disabled = false;
+    if (!valid) {
+      status.textContent = "El correo no coincide con la cuenta de Nexora invitada.";
+      return;
+    }
+    if (remember) workspace.rememberRecipient(email);
+    setup.hidden = true; form.hidden = false;
+    manager = bindList(app, email, list, status, workspace, [add]);
+  }
+  setup.onsubmit = event => {
+    event.preventDefault();
+    link(address.value.trim().toLowerCase(), true);
+  };
+  if (workspace.recipient) link(workspace.recipient, false);
+  else workspace.receiveAssignments([]);
+
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const selected = workspace.projectOptions().find(p => p.id === project.value);
     const description = task.value.trim();
-    if (!selected || !description || selected.name.length > 150) {
+    if (!manager || !selected || !/^[0-9]+$/.test(selected.id) || !description || selected.name.length > 180) {
       status.textContent = "Selecciona un proyecto válido y escribe la tarea.";
       return;
     }
     await manager.run(add, async () => {
-      await set(push(manager.tasksRef), {projectId: selected.id, project: selected.name, task: description, done: false});
+      const key = "p" + selected.id + "_" + push(manager.tasksRef).key;
+      await set(child(manager.tasksRef, key), {
+        project: selected.name, name: description, done: false
+      });
       task.value = "";
     });
   });
@@ -140,5 +181,5 @@ export function addAssignmentManager(app, workspace) {
     dialog.showModal();
   });
   logout.before(open);
-  return manager.stop;
+  return () => { stopped = true; manager?.stop(); };
 }

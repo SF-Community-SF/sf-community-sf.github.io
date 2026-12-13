@@ -21,6 +21,7 @@ let mode = "login";
 let busy = false;
 let opened = false;
 let openedUid = null;
+let stopTasks = () => {};
 let revision = 0;
 let queue = Promise.resolve();
 let writes = 0;
@@ -86,9 +87,9 @@ async function openWorkspace(user) {
   if (digest !== ownerDigest) {
     const slot = collaboratorSlots.get(digest);
     if (slot !== "nexora") throw new Error("access-denied");
-    const { startAssignedWorkspace } = await import("./role-tasks.js?v=1");
+    const { startAssignedWorkspace } = await import("./role-tasks.js?v=2");
     if (auth.currentUser?.uid !== user.uid) return;
-    startAssignedWorkspace(app, user, async () => { await signOut(auth); location.replace("./"); });
+    stopTasks = startAssignedWorkspace(app, async () => { await signOut(auth); location.replace("./"); });
     openedUid = user.uid;
     opened = true;
     el("gate").hidden = true;
@@ -111,16 +112,21 @@ async function openWorkspace(user) {
     localStorage.removeItem(legacyKey);
   }
   if (auth.currentUser?.uid !== user.uid) return;
-  window.startWorkspace(data, persist, user.displayName || user.email?.split("@")[0] || "Usuario");
+  const [, progress] = await Promise.all([
+    import("./businesses.js?v=1d7d3c4"),
+    import("./assignment-progress.js?v=2")
+  ]);
+  if (auth.currentUser?.uid !== user.uid) return;
+  const workspace = window.startWorkspace(data, persist, user.displayName || user.email.split("@")[0], progress);
   openedUid = user.uid;
   opened = true;
   pending.textContent = "";
   el("retryPanel").hidden = true;
   el("gate").hidden = true;
   document.querySelector(".shell").hidden = false;
-  import("./role-tasks.js?v=1").then(({addAssignmentManager}) => {
-    if (auth.currentUser?.uid === user.uid) addAssignmentManager(app);
-  }).catch(() => { console.warn("No se pudo cargar el gestor de asignaciones."); });
+  import("./role-tasks.js?v=2").then(({addAssignmentManager}) => {
+    if (auth.currentUser?.uid === user.uid) stopTasks = addAssignmentManager(app, workspace);
+  }).catch(() => { workspace.receiveAssignments([], "Avance parcial. No se pudieron cargar las tareas de Nexora. Recarga el panel."); });
 }
 for (const button of document.querySelectorAll("[data-access]")) {
   button.onclick = () => { if (!busy) screen(button.dataset.access); };
@@ -203,7 +209,12 @@ notice.textContent = "Conectando con Firebase…";
 try {
   await setPersistence(auth, browserLocalPersistence);
   onAuthStateChanged(auth,async user => {
-    if (opened && user?.uid !== openedUid) { document.querySelector(".shell").hidden = true; el("assignedWorkspace")?.remove(); location.replace("./"); return; }
+    if (opened && user?.uid !== openedUid) {
+      stopTasks();
+      document.body.replaceChildren();
+      location.replace("./");
+      return;
+    }
     if (busy || opened) return;
     if (notice.textContent === "Conectando con Firebase…") notice.textContent = "";
     if (user?.emailVerified) {

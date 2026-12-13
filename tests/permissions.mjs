@@ -32,7 +32,7 @@ try {
     await deny(set(ref(other,item+'/done'),true));
     await deny(get(ref(other,privatePath)));
   }
-  for (const path of ['',privatePath,'workspaces/guest','assignedTasks','assignedTasks/other']) {
+  for (const path of ['/',privatePath,'workspaces/guest','assignedTasks','assignedTasks/other']) {
     await deny(get(ref(guest,path)));
   }
   for (const path of [privatePath,'workspaces/guest']) await deny(set(ref(guest,path),workspace));

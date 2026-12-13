@@ -3,6 +3,9 @@ on:
   push:
     branches: [sf-role-permissions]
     paths:
+      - "index.html"
+      - "role-tasks.js"
+      - "access.js"
       - 'database.rules.example.json'
       - 'assignment-progress.js'
       - 'tests/**'
@@ -21,5 +24,6 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/progress.test.mjs
-      - run: npm install --no-save --no-audit --no-fund firebase@11.10.0 @firebase/rules-unit-testing@4.0.1 firebase-tools@14.12.0
+      - run: npm install --no-save --no-audit --no-fund firebase@11.10.0 @firebase/rules-unit-testing@4.0.1 firebase-tools@14.12.0 playwright-core@1.55.1
       - run: npx firebase emulators:exec --project demo-sf-community --config tests/firebase.json --only database "node tests/permissions.mjs"
+      - run: node tests/ui.cjs

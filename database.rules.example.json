@@ -1,0 +1,44 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "workspaces": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
+        ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
+        ".validate": "newData.hasChildren(['revision','payload']) && newData.child('revision').isNumber() && newData.child('payload').isString() && ((!data.exists() && newData.child('revision').val() === 1) || (data.exists() && newData.child('revision').val() === data.child('revision').val() + 1))",
+        "revision": {
+          ".validate": "newData.isNumber()"
+        },
+        "payload": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "assignedTasks": {
+      "nexora": {
+        ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === 'OWNER_EMAIL_HERE' || auth.token.email === 'NEXORA_EMAIL_HERE')",
+        "$taskId": {
+          ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
+          ".validate": "newData.hasChildren(['project','task','done'])",
+          "project": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 150"
+          },
+          "task": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 150"
+          },
+          "done": {
+            ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'NEXORA_EMAIL_HERE' && data.exists() && newData.isBoolean()",
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}

@@ -84,6 +84,8 @@ async function openWorkspace(user) {
   const digest = await emailDigest(user.email.toLowerCase());
   if (!invitedDigests.has(digest)) throw new Error("access-denied");
   if (digest !== ownerDigest) {
+    const slot = collaboratorSlots.get(digest);
+    if (slot !== "nexora") throw new Error("access-denied");
     const { startAssignedWorkspace } = await import("./role-tasks.js?v=1");
     if (auth.currentUser?.uid !== user.uid) return;
     startAssignedWorkspace(app, user, async () => { await signOut(auth); location.replace("./"); });
@@ -127,7 +129,8 @@ el("retryPanel").onclick = () => location.reload();
 el("logout").onclick = async () => { await queue; await signOut(auth); location.replace("./"); };
 
 const ownerDigest = "2675cab45e96ab1511349afcd04098663feca8655dabf477c250602b66120057";
-const invitedDigests = new Set([ownerDigest, "fdfa84d286b20859462391bedf4848923c4be7a62c5a21064973fd919655cedd"]);
+const collaboratorSlots = new Map([["fdfa84d286b20859462391bedf4848923c4be7a62c5a21064973fd919655cedd", "nexora"]]);
+const invitedDigests = new Set([ownerDigest, ...collaboratorSlots.keys()]);
 async function emailDigest(email) {
   const hash = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(email));
   return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2,"0")).join("");

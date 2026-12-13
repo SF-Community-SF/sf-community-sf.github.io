@@ -84,7 +84,7 @@ async function openWorkspace(user) {
   if (auth.currentUser?.uid !== user.uid) return;
   revision = saved?.revision || 0;
   const legacyKey = "sf-workspace-v2";
-  const legacy = localStorage.getItem(legacyKey);
+  const legacy = (await emailDigest(user.email.toLowerCase())) === ownerDigest ? localStorage.getItem(legacyKey) : null;
   let data = saved ? JSON.parse(saved.payload) : null;
   if (!data && legacy) {
     data = JSON.parse(legacy);
@@ -110,9 +110,13 @@ el("retryPanel").onclick = () => location.reload();
 el("logout").onclick = async () => { await queue; await signOut(auth); location.replace("./"); };
 
 const ownerDigest = "2675cab45e96ab1511349afcd04098663feca8655dabf477c250602b66120057";
-async function invited(email) {
+const invitedDigests = new Set([ownerDigest, "fdfa84d286b20859462391bedf4848923c4be7a62c5a21064973fd919655cedd"]);
+async function emailDigest(email) {
   const hash = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(email));
-  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2,"0")).join("") === ownerDigest;
+  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2,"0")).join("");
+}
+async function invited(email) {
+  return invitedDigests.has(await emailDigest(email));
 }
 function friendly(error) {
   if (error.code === "auth/too-many-requests") return "Hubo varios intentos. Espera unos minutos y vuelve a probar.";
@@ -143,6 +147,7 @@ form.onsubmit = async event => {
       const {user} = await createUserWithEmailAndPassword(auth,email,password);
       await sendEmailVerification(user);
       await signOut(auth);
+      if (activation) history.replaceState(null, "", location.pathname);
       screen("login");
       notice.textContent = "Abre el enlace de verificación en tu correo. Después entra con tu usuario y contraseña.";
     } else {
@@ -166,7 +171,13 @@ form.onsubmit = async event => {
   }
 };
 
-screen("login");
+const activation = new URLSearchParams(location.search).get("activar") === "1";
+screen(activation ? "register" : "login");
+if (activation) {
+  el("accessTitle").textContent = "Activar mi cuenta";
+  el("accessHint").textContent = "Escribe tu Gmail invitado y elige una contraseña de al menos 8 caracteres para SF Community. Te enviaremos un enlace de verificación.";
+  el("accessSubmit").textContent = "Activar cuenta";
+}
 notice.textContent = "Conectando con Firebase…";
 try {
   await setPersistence(auth, browserLocalPersistence);

@@ -35,7 +35,7 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
  const admin=await ctx.newPage(),guest=await ctx.newPage(),errors=[],bad=[],writes=[];
  const payload={projects:[{id:1,name:'Prueba',steps:[{name:'Privada',done:true}]},{id:2,name:'Prueba'},{id:90001,name:'Nexora Store'}],tasks:[{id:9,name:'Coordinar entrega',done:false}],activity:[{text:'restricted',date:new Date().toISOString()}],sfBookmarks:[{name:'restricted'}],nexoraSales:[{name:'restricted'}],name:'Stiven'};
  for(const p of [admin,guest]){p.setDefaultTimeout(6500);p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
- await p.route('**/*',r=>{
+ await p.route('**/*',async r=>{
   let url=new URL(r.request().url()),f=url.pathname.split('/').pop()||'index.html';
   if(p===guest&&(/workspaces|businesses|nexora-live/.test(url.href)))bad.push(f);
   if(url.host.endsWith('firebaseio.com')){

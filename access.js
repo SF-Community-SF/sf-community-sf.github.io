@@ -80,6 +80,20 @@ window.addEventListener("beforeunload", event => {
   if (writes) { event.preventDefault(); event.returnValue = ""; }
 });
 async function openWorkspace(user) {
+  if (!user.emailVerified || !user.email) throw new Error("access-denied");
+  const digest = await emailDigest(user.email.toLowerCase());
+  if (!invitedDigests.has(digest)) throw new Error("access-denied");
+  if (digest !== ownerDigest) {
+    const { startAssignedWorkspace } = await import("./role-tasks.js?v=1");
+    if (auth.currentUser?.uid !== user.uid) return;
+    startAssignedWorkspace(app, user, async () => { await signOut(auth); location.replace("./"); });
+    openedUid = user.uid;
+    opened = true;
+    el("gate").hidden = true;
+    pending.textContent = "";
+    el("retryPanel").hidden = true;
+    return;
+  }
   const saved = await request(user, "GET");
   if (auth.currentUser?.uid !== user.uid) return;
   revision = saved?.revision || 0;
@@ -102,6 +116,9 @@ async function openWorkspace(user) {
   el("retryPanel").hidden = true;
   el("gate").hidden = true;
   document.querySelector(".shell").hidden = false;
+  import("./role-tasks.js?v=1").then(({addAssignmentManager}) => {
+    if (auth.currentUser?.uid === user.uid) addAssignmentManager(app);
+  }).catch(() => { console.warn("No se pudo cargar el gestor de asignaciones."); });
 }
 for (const button of document.querySelectorAll("[data-access]")) {
   button.onclick = () => { if (!busy) screen(button.dataset.access); };
@@ -134,7 +151,8 @@ form.onsubmit = async event => {
   busy = true;
   el("accessSubmit").disabled = true;
   const input = el("identifier").value.trim().toLowerCase();
-  const email = mode === "login" && !input.includes("@") ? input + "@gmail.com" : input;
+  const identifier = mode === "login" && input === "stiven" ? "stiven20eduu" : input;
+  const email = mode === "login" && !identifier.includes("@") ? identifier + "@gmail.com" : identifier;
   const password = el("password").value;
   notice.textContent = "Un momento…";
   try {
@@ -182,7 +200,7 @@ notice.textContent = "Conectando con Firebase…";
 try {
   await setPersistence(auth, browserLocalPersistence);
   onAuthStateChanged(auth,async user => {
-    if (opened && user?.uid !== openedUid) { document.querySelector(".shell").hidden = true; location.replace("./"); return; }
+    if (opened && user?.uid !== openedUid) { document.querySelector(".shell").hidden = true; el("assignedWorkspace")?.remove(); location.replace("./"); return; }
     if (busy || opened) return;
     if (notice.textContent === "Conectando con Firebase…") notice.textContent = "";
     if (user?.emailVerified) {

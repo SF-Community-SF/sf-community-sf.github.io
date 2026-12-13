@@ -1,17 +1,21 @@
-# SF Community: permisos de administrador y colaboradores
+# SF Community · Permisos y avance
 
-Esta rama es una propuesta pendiente de configurar y probar en Firebase. No desplegar en producción antes de comprobar las reglas efectivas de Realtime Database. La tienda Nexora no se modifica.
+Stiven entra con su alias o su correo verificado. Abre **Asignar tareas**, elige el proyecto y escribe una actividad para Nexora. Con **Quitar** se retira la actividad compartida y se recalcula el avance. Las actividades privadas se mantienen.
 
-- El administrador conserva el espacio privado existente en `workspaces/$uid`.
-- La cuenta invitada actual usa exclusivamente `assignedTasks/nexora`. No se solicita ni se inicializa el espacio completo. El administrador crea tareas asociadas a nombres de proyectos existentes, consulta su estado y las retira; el colaborador completa/reabre sus tareas.
-- Las asignaciones nuevas son independientes de las actividades del proyecto: no se modifica todavía el porcentaje del proyecto al completarlas.
-- Cada colaborador futuro debe recibir su propio nodo y regla de autorización; no reutilizar el nodo de Nexora.
+Nexora entra con su correo verificado o con el usuario que precede a la arroba. Solo ve **Mis tareas**, el proyecto de cada tarea y su estado. Puede completar y reabrir actividades. El cliente de Nexora no lee el espacio privado ni carga los módulos de empresas o ventas.
 
-## Activación
-1. Exportar/copiar las reglas vigentes desde Firebase Console y hacer respaldo de los datos. Revisar que ninguna regla superior conceda acceso amplio (las autorizaciones de RTDB se heredan). 
-2. Integrar las restricciones de `database.rules.example.json` en las reglas reales, conservando otras rutas necesarias. Sustituir los dos marcadores de correo por las cuentas verificadas desde la consola; no subir el archivo con correos reales al repositorio público. Confirmar que la validación de revision coincide con la base existente. No copiar las reglas de ejemplo sin revisar.
-3. Usar emulador o Rules Playground para probar: propietario lee/escribe su workspace, colaborador no puede acceder a ningún workspace ni crear/borrar una tarea, editar el nombre del proyecto o texto de la tarea, leer la raíz o acceder sin autenticación; sí puede leer su lista y actualizar solo el campo booleano done de tareas existentes. Probar otro usuario y correo no verificado (denegados).
-4. Con cuentas reales en perfiles de navegador separados, comprobar asignación, completar/reabrir, persistencia tras recarga y retirada de una tarea con la vista de Nexora abierta. Confirmar que el administrador conserva sus datos y que Finanzas/Empresas no se cargan para Nexora. 
-5. Solo después de esas verificaciones, revisar y publicar la rama. 
+## Datos y cálculo
 
-No se han ejecutado estas pruebas contra Firebase desde este chat.
+- El espacio privado conserva el formato de `workspaces/$uid`, con `revision` y `payload`. Se comprueba el incremento de la revisión en cada escritura.
+- Las tareas compartidas están en `assignedTasks/nexora/$taskId`. Cada una contiene `projectId`, `project`, `task` y `done`. Solo Stiven crea o elimina tareas. Nexora puede cambiar el booleano `done` de una tarea existente.
+- La portada y la ficha calculan el porcentaje de actividades completadas sobre el total de actividades privadas y compartidas del proyecto. Cada actividad cuenta una vez. Las tareas personales quedan fuera de ese cálculo. Sin actividades se conserva el estado manual del proyecto.
+- Las tareas anteriores sin identificador se vinculan solo cuando existe un proyecto con ese nombre y es único. Si hay ambigüedad, Stiven puede reasignarlas desde el gestor y retirar la entrada anterior.
+- Si la consulta falla, se indica que el avance es parcial. No se guardan copias de las asignaciones en el espacio privado.
+
+## Verificación y activación
+
+Las pruebas de GitHub Actions usan datos ficticios. El flujo de la rama ejecuta pruebas de cálculo, el emulador oficial de Realtime Database y Chrome con Firebase simulado. La prueba de interfaz comprueba las dos vistas y la actualización entre ventanas. La de reglas comprueba accesos permitidos y denegados por separado.
+
+Antes de activar, revisar las reglas efectivas del proyecto Firebase de SF Community y conservar una copia para revertir cambios. Integrar la plantilla `database.rules.example.json` respetando otras rutas y comprobando que las reglas superiores no concedan acceso amplio. Sustituir ambos marcadores de correo solo en la consola privada. No publicar direcciones reales en este repositorio.
+
+Comprobar las reglas con las identidades verificadas y revisar en dos sesiones la asignación, el cambio de estado, la recarga y la retirada de una tarea de prueba. No se requiere cambiar la tienda ni migrar datos.

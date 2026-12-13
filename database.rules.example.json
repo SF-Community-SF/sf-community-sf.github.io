@@ -5,7 +5,7 @@
     "workspaces": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
-        ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
+        ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE' && newData.exists()",
         ".validate": "newData.hasChildren(['revision','payload']) && newData.child('revision').isNumber() && newData.child('payload').isString() && ((!data.exists() && newData.child('revision').val() === 1) || (data.exists() && newData.child('revision').val() === data.child('revision').val() + 1))",
         "revision": {
           ".validate": "newData.isNumber()"
@@ -23,7 +23,7 @@
         ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === 'OWNER_EMAIL_HERE' || auth.token.email === 'NEXORA_EMAIL_HERE')",
         "$taskId": {
           ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
-          ".validate": "newData.hasChildren(['project','task','done'])",
+          ".validate": "newData.hasChildren(['project','task','done']) && (newData.child('projectId').exists() || (data.exists() && !data.child('projectId').exists()))",
           "project": {
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 150"
           },
@@ -36,6 +36,9 @@
           },
           "$other": {
             ".validate": false
+          },
+          "projectId": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
           }
         }
       }

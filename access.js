@@ -1,3 +1,4 @@
+import {panelData, teamReview} from "./shared-panel.js?v=4";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {
   getAuth, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword,
@@ -47,15 +48,29 @@ function screen(next) {
   for (const button of document.querySelectorAll("[data-access]")) button.hidden = button.dataset.access === mode;
 }
 
-async function request(user, method, data) {
+async function request(user, method, data, shared = false) {
   const token = await user.getIdToken();
-  const url = new URL(endpoint + encodeURIComponent(user.uid) + ".json");
+  const url = shared ? new URL("../sharedPanels/nexora.json", endpoint) : new URL(endpoint + encodeURIComponent(user.uid) + ".json");
   url.searchParams.set("auth", token);
   const options = { method, cache: "no-store", referrerPolicy: "no-referrer" };
   if (data) { options.headers = {"Content-Type":"application/json"}; options.body = JSON.stringify(data); }
   const response = await fetch(url, options);
   if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? "access-denied" : "sync-failed");
   return response.json();
+}
+
+let shareWarning = "";
+async function publishPanel(user, data, version) {
+  if (!data?.assignmentRecipient || !version || auth.currentUser?.uid !== user.uid) return;
+  try {
+    const digest = await emailDigest(data.assignmentRecipient.trim().toLowerCase());
+    if (collaboratorSlots.get(digest) !== "nexora") return;
+    await request(user, "PUT", {revision:version, payload:JSON.stringify(panelData(data))}, true);
+    shareWarning = "";
+  } catch {
+    shareWarning = "El panel compartido no se actualizó. Recarga para volver a sincronizarlo.";
+  }
+  if (!writes && !failed) pending.textContent = shareWarning;
 }
 
 function persist(payload) {
@@ -67,6 +82,7 @@ function persist(payload) {
     if (failed) return;
     await request(user, "PUT", {revision: revision + 1, payload, ...workspaceVersion});
     revision++;
+    await publishPanel(user, JSON.parse(payload), revision);
   }).catch(() => {
     failed = true;
     pending.textContent = "No se guardaron los últimos cambios. Comprueba tu conexión o vuelve a abrir el panel si lo editaste en otro dispositivo.";
@@ -74,7 +90,7 @@ function persist(payload) {
     el("retryPanel").hidden = false;
   }).finally(() => {
     writes--;
-    if (!writes && !failed) pending.textContent = "";
+    if (!writes && !failed) pending.textContent = shareWarning;
   });
 }
 
@@ -88,9 +104,9 @@ async function openWorkspace(user) {
   if (digest !== ownerDigest) {
     const slot = collaboratorSlots.get(digest);
     if (slot !== "nexora") throw new Error("access-denied");
-    const { startAssignedWorkspace } = await import("./role-tasks.js?v=3");
+    const { startAssignedWorkspace } = await import("./role-tasks.js?v=4");
     if (auth.currentUser?.uid !== user.uid) return;
-    stopTasks = startAssignedWorkspace(app, user.email.toLowerCase(), async () => { await signOut(auth); location.replace("./"); });
+    stopTasks = startAssignedWorkspace(app, user.email.toLowerCase());
     openedUid = user.uid;
     opened = true;
     el("gate").hidden = true;
@@ -119,14 +135,18 @@ async function openWorkspace(user) {
     import("./assignment-progress.js?v=2")
   ]);
   if (auth.currentUser?.uid !== user.uid) return;
-  const workspace = window.startWorkspace(data, persist, user.displayName || user.email.split("@")[0], progress);
+  if (saved) {
+    const initialRevision = revision;
+    queue = queue.then(() => publishPanel(user, JSON.parse(saved.payload), initialRevision));
+  }
+  const workspace = window.startWorkspace(data, persist, user.displayName || user.email.split("@")[0], progress, teamReview);
   openedUid = user.uid;
   opened = true;
   pending.textContent = "";
   el("retryPanel").hidden = true;
   el("gate").hidden = true;
   document.querySelector(".shell").hidden = false;
-  import("./role-tasks.js?v=3").then(({addAssignmentManager}) => {
+  import("./role-tasks.js?v=4").then(({addAssignmentManager}) => {
     if (auth.currentUser?.uid === user.uid) {
       stopTasks = addAssignmentManager(app, workspace, async email =>
         collaboratorSlots.get(await emailDigest(email)) === "nexora");

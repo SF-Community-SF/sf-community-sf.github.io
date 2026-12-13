@@ -10,6 +10,10 @@ export const onAuthStateChanged=(a,f)=>{const email=sessionStorage.getItem('emai
 const database=`
 export const getDatabase=()=>({}),ref=(_,path)=>path, push=p=>({key:'id1'}),child=(p,k)=>p+'/'+k;
 export function onValue(path,fn,fail){
+ if(path==='sharedPanels/nexora'){
+   const share=()=>fn({val:()=>JSON.parse(localStorage.getItem('shared')||'null')});
+   window.addEventListener('storage',share);share();return ()=>window.removeEventListener('storage',share);
+ }
  if(path!=='taskAssignments/team,member,sf@example,test')throw Error('unexpected path');
  if(location.search==='?deny'){fail();return ()=>{}}
  window.send=()=>fn({val:()=>JSON.parse(localStorage.getItem('data')||'{}')});
@@ -21,18 +25,26 @@ export async function set(p,t){
  localStorage.setItem('data',JSON.stringify(a));send()
 }
 export const remove=p=>set(p,null);
+export const serverTimestamp=()=>Date.now();
+export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.split('/')[2]],...t});
 `;
 (async()=>{
  const browser=await chromium.launch({channel:'chrome'});
  try{
  const ctx=await browser.newContext();
  const admin=await ctx.newPage(),guest=await ctx.newPage(),errors=[],bad=[],writes=[];
- const payload={projects:[{id:1,name:'Prueba',steps:[{name:'Privada',done:true}]},{id:2,name:'Prueba'},{id:90001,name:'Nexora Store'}],tasks:[],activity:[],name:'Stiven'};
+ const payload={projects:[{id:1,name:'Prueba',steps:[{name:'Privada',done:true}]},{id:2,name:'Prueba'},{id:90001,name:'Nexora Store'}],tasks:[{id:9,name:'Coordinar entrega',done:false}],activity:[{text:'restricted',date:new Date().toISOString()}],sfBookmarks:[{name:'restricted'}],nexoraSales:[{name:'restricted'}],name:'Stiven'};
  for(const p of [admin,guest]){p.setDefaultTimeout(6500);p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
- await p.route('**/*',r=>{
+ await p.route('**/*',async r=>{
   let url=new URL(r.request().url()),f=url.pathname.split('/').pop()||'index.html';
   if(p===guest&&(/workspaces|businesses|nexora-live/.test(url.href)))bad.push(f);
   if(url.host.endsWith('firebaseio.com')){
+   if(url.pathname==='/sharedPanels/nexora.json'){
+     const body=r.request().postDataJSON();
+     if(p===guest||JSON.stringify(body).includes('restricted')||body.payload.includes('assignmentRecipient'))bad.push('private');
+     await p.evaluate(message=>localStorage.setItem('shared',JSON.stringify(message)),body);
+     return r.fulfill({json:body});
+   }
    if(r.request().method()==='PUT'){writes.push(r.request().postDataJSON());Object.assign(payload,JSON.parse(writes.at(-1).payload))}
    return r.fulfill({json:{revision:4,payload:JSON.stringify(payload)}})
   }
@@ -50,7 +62,7 @@ export const remove=p=>set(p,null);
  const fits=async(p,selector)=>{assert.ok(await p.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+1),selector+' overflow')};
  await guest.setViewportSize({width:360,height:760});
  await login(guest,guestEmail);
- await guest.waitForSelector('#assignedWorkspace');
+ await guest.waitForSelector('.sf-member .sf-home');
  await login(admin,'stiven');
  const pct=admin.locator('[data-sf-project="1"] .sf-project-pct');
  assert.equal(await pct.innerText(),'100%');
@@ -65,11 +77,21 @@ export const remove=p=>set(p,null);
  await btn(admin,'Asignar a Nexora').click();
  await btn(admin,'Cerrar').click();
  await btn(guest,'Completar').waitFor();
- await fits(guest,'#assignedWorkspace');assert.equal(await guest.locator('.shell').isVisible(),false);
+ await fits(guest,'.sf-member');
+ await fits(guest,'#content');
+ await guest.getByText('Coordinar entrega').waitFor();
+ assert.equal(await guest.locator('#content [data-add],#content [data-delete],#content input, #sfManageWork, #assignmentManager, [data-view="businessFinance"]').count(),0);
+ await guest.locator('#nav [data-page="projects"]').click();
+ await guest.locator('details[data-project="1"] summary').click();
+ await guest.getByText('Privada',{exact:true}).waitFor();
+ assert.equal(await guest.locator('details[data-project="1"] .sf-project-pct').innerText(),'50%');
+ await guest.locator('#nav [data-page="work"]').click();
+ await guest.getByRole('heading',{name:'Mis trabajos',exact:true}).waitFor();
+ await fits(guest,'.sf-work-row');
+ await fits(guest,'#nav');
  assert.equal(await pct.innerText(),'50%');
  assert.equal(await admin.locator('[data-sf-project="2"] .sf-project-pct').innerText(),'—');
- assert.equal(await guest.getByText('Privada').count(),0);
- assert.equal(await guest.locator('#assignedWorkspace button').count(),2);
+ assert.equal(await guest.locator('[data-complete]').count(),1);
  await admin.click('[data-sf-project="1"]');
  await admin.fill('#step-1','borrador');
  await btn(guest,'Completar').click();
@@ -77,7 +99,12 @@ export const remove=p=>set(p,null);
  await admin.waitForFunction(()=>document.querySelector('details[open] .project-progress span')?.textContent==='100%');
  assert.equal(await admin.inputValue('#step-1'),'borrador');
  await guest.reload();
+ await guest.locator('#nav [data-page="work"]').click();
  await guest.getByText('Completada',{exact:true}).waitFor();
+ await guest.locator('[data-filter="pending"]').click();
+ assert.equal(await guest.locator('.sf-work-row').count(),0);
+ await guest.locator('[data-filter="all"]').click();
+ await guest.setViewportSize({width:1280,height:800});
  assert.equal(await btn(guest,'Reabrir').count(),0);
  await btn(admin,'Asignar tareas').click();
  await btn(admin,'Reabrir').click();
@@ -87,18 +114,24 @@ export const remove=p=>set(p,null);
  await admin.waitForTimeout(100);
  assert.equal(await detail.innerText(),'33%');
  assert.equal(writes.length,2);assert.ok(!writes[1].payload.includes('Tarea <prueba>'));
+ await admin.locator('#nav [data-view="tasks"]').click();
+ await admin.getByText('Trabajos de Nexora').waitFor();
+ await btn(guest,'Completar').click();
+ await admin.locator('.sf-review').getByText(/Nexora · /).waitFor();
+ await admin.locator('#nav [data-view="home"]').click();
+ await admin.click('[data-sf-project="1"]');
  await admin.setViewportSize({width:360,height:760});
  await fits(admin,'.top');
  await btn(admin,'Asignar tareas').click();
  await fits(admin,'#assignmentManager');
  admin.on('dialog',d=>d.accept());await btn(admin,'Quitar').click();
- await guest.getByText('No hay tareas asignadas.').waitFor();
+ await guest.getByText('No hay trabajos asignados.').waitFor();
  await btn(admin,'Cerrar').click();
  assert.equal(await detail.innerText(),'50%');
- await guest.goto(app+'?deny');await guest.getByText(/No se pudieron consultar/).waitFor();
+ await guest.goto(app+'?deny');await guest.getByText(/No se pudieron consultar tus trabajos/).waitFor();
  await admin.goto(app+'?deny');await admin.getByText(/Avance parcial/).waitFor();
  await btn(admin,'Asignar tareas').click();assert.ok(await btn(admin,'Asignar a Nexora').isDisabled());
  assert.deepEqual(bad,[]);assert.deepEqual(errors,[]);
- console.log('OK: alias y correo, roles, privacidad, avances, borrador, recarga, retiro, permisos denegados, pantallas de 360 y 1280 px.');
+ console.log('OK: panel compartido, Mis trabajos, atribución, alias y correo, roles, privacidad, avances, borrador, recarga, retiro, permisos denegados, pantallas de 360 y 1280 px.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

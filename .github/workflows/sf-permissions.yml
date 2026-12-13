@@ -1,10 +1,11 @@
 name: Pruebas de permisos SF
 on:
   push:
-    branches: [sf-role-permissions]
+    branches: [sf-role-permissions, sf-shared-dashboard]
     paths:
       - "index.html"
       - "role-tasks.js"
+      - "shared-panel.js"
       - "access.js"
       - 'database.rules.example.json'
       - 'assignment-progress.js'

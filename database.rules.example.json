@@ -28,7 +28,30 @@
           },
           "$other": {
             ".validate": false
+          },
+          "completedAt": {
+            ".write": "auth != null && auth.token.email_verified === true && auth.token.email === $member.replace(',', '.') && !data.exists() && data.parent().child('done').val() === false && newData.parent().child('done').val() === true && newData.val() === now",
+            ".validate": "newData.isNumber() && newData.parent().child('done').val() === true"
+          },
+          "byAdmin": {
+            ".validate": "newData.val() === true && newData.parent().child('done').val() === true"
           }
+        }
+      }
+    },
+    "sharedPanels": {
+      "nexora": {
+        ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === 'OWNER_EMAIL_HERE' || auth.token.email === 'MEMBER_EMAIL_HERE')",
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
+        ".validate": "newData.hasChildren(['revision','payload']) && newData.child('revision').isNumber() && newData.child('revision').val() === root.child('workspaces').child(auth.uid).child('revision').val() && newData.child('payload').isString()",
+        "revision": {
+          ".validate": "newData.isNumber()"
+        },
+        "payload": {
+          ".validate": "newData.isString()"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }

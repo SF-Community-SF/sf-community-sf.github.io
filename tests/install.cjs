@@ -9,7 +9,12 @@ const contentTypes = {
 };
 
 async function main() {
+  let reachable = true;
   const server = http.createServer((request, response) => {
+    if (!reachable) {
+      request.socket.destroy();
+      return;
+    }
     const path = new URL(request.url, 'http://localhost').pathname;
     const file = path === '/' ? 'index.html' : path.slice(1);
     if (!/^(assets\/)?[a-z0-9.-]+$/.test(file) || !fs.existsSync(file)) {
@@ -17,6 +22,7 @@ async function main() {
       return;
     }
     response.setHeader('Content-Type', contentTypes[file.split('.').pop()]);
+    if (file === 'index.html') response.setHeader('Cache-Control', 'no-store');
     // This suite exercises installation and connectivity before sign-in.
     response.end(file === 'access.js' ? '' : fs.readFileSync(file));
   });
@@ -70,10 +76,14 @@ async function main() {
       return (await cache.keys()).map(key => new URL(key.url).pathname).sort();
     });
     assert.deepEqual(cached, ['/assets/apple-touch-icon.png','/offline.html']);
+    // A service worker can use a network process separate from the offline page.
+    reachable = false;
     await context.setOffline(true);
-    await page.reload();
+    const offlineVisit = await page.goto(url + '/?sin-red');
+    assert.ok(offlineVisit && offlineVisit.fromServiceWorker());
     await page.getByRole('heading',{name:'Sin conexión'}).waitFor();
     assert.equal(await page.locator('#accessForm, .shell').count(), 0);
+    reachable = true;
     await context.setOffline(false);
     await page.getByRole('link',{name:'Volver a intentar'}).click();
     await page.getByRole('heading',{name:'Iniciar sesión'}).waitFor();

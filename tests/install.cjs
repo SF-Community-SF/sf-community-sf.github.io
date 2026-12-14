@@ -21,11 +21,10 @@ async function main() {
     response.end(file === 'access.js' ? '' : fs.readFileSync(file));
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  let browser;
+  let context;
   try {
     const url = 'http://127.0.0.1:' + server.address().port;
-    browser = await chromium.launch({channel:'chrome'});
-    const context = await browser.newContext();
+    context = await chromium.launchPersistentContext('', {channel:'chrome'});
     const page = await context.newPage();
     await page.goto(url + '/?instalar=1');
     await page.locator('#installGuide[open]').waitFor();
@@ -80,7 +79,7 @@ async function main() {
     await page.getByRole('heading',{name:'Iniciar sesión'}).waitFor();
     console.log('Chrome validates installation eligibility, icons, desktop QR, install action and offline recovery.');
   } finally {
-    try { if (browser) await browser.close(); } finally { server.close(); }
+    try { if (context) await context.close(); } finally { server.close(); }
   }
 }
 

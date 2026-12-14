@@ -195,6 +195,7 @@
   showConnection();
   fitKeyboard();
   refreshInstallControls();
+  more.hidden = false;
   document.documentElement.classList.add('sf-handset-controls');
   if (new URLSearchParams(location.search).get('instalar') === '1') showInstallGuide();
   if ('serviceWorker' in navigator && window.isSecureContext) {

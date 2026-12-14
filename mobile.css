@@ -6,6 +6,7 @@
 }
 
 #sfMore { display: none; }
+.task-toggle-target { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .install-access, .install-side, .sheet-close {
   color: #dceff5;
   background: transparent;
@@ -187,7 +188,7 @@
   #sfBookmarkForm label { min-width: 0; }
   .shell .project-step, .shell .sf-task-row { min-height: 48px; }
   .shell .check { width: 22px; height: 22px; margin: 0 3px; }
-  .shell .item > input.check:only-of-type { width: 28px; height: 28px; margin: 5px; }
+  .shell .task-toggle-target { flex: 0 0 44px; min-height: 44px; }
   .shell :focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 2px; }
   .shell h1:focus { outline: none; }
   .shell .sf-task-row, .shell .sf-project-row, .project-step { scroll-margin-block-end: 84px; }

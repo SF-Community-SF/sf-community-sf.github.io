@@ -162,10 +162,20 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
  await guest.getByText('No hay trabajos asignados.').waitFor();
  await btn(admin,'Cerrar').click();
  assert.equal(await detail.innerText(),'50%');
+ await guest.locator('#nav [data-page="home"]').click();
+ for (const [width,height] of [[320,640],[390,844],[844,390],[768,1024],[1280,800]]) {
+  await guest.setViewportSize({width,height});
+  await fits(guest,'html');
+  if (width <= 760 || height <= 540) {
+   const bar=await guest.locator('.side').boundingBox();
+   assert.ok(await guest.locator('#sfMore').isVisible());
+   assert.ok(bar && Math.abs(bar.y + bar.height - height) <= 1,'bottom bar at '+width+'x'+height);
+  }
+ }
  await guest.goto(app+'?deny');await guest.getByText(/No se pudieron consultar tus trabajos/).waitFor();
  await admin.goto(app+'?deny');await admin.getByText(/Avance parcial/).waitFor();
  await btn(admin,'Asignar tareas').click();assert.ok(await btn(admin,'Asignar a Nexora').isDisabled());
  assert.deepEqual(bad,[]);assert.deepEqual(errors,[]);
- console.log((apple?'WebKit / iPhone':'Chromium / Android')+' OK: instalación, navegación táctil, panel compartido, Mis trabajos, atribución, alias y correo, roles, privacidad, avances, borrador, recarga, retiro, permisos denegados, pantallas de 360 y 1280 px.');
+ console.log((apple?'WebKit / iPhone':'Chromium / Android')+' OK: instalación, navegación táctil, panel compartido, Mis trabajos, atribución, alias y correo, roles, privacidad, avances, borrador, recarga, retiro, permisos denegados, pantallas de 320 a 1280 px y modo horizontal.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

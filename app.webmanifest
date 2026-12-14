@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "SF Community",
+  "short_name": "SF Community",
+  "description": "Tus proyectos, trabajos y avances en SF Community.",
+  "lang": "es-PE",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c182b",
+  "theme_color": "#102638",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

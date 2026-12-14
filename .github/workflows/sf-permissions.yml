@@ -1,9 +1,15 @@
 name: Pruebas de permisos SF
 on:
   push:
-    branches: [sf-role-permissions, sf-shared-dashboard]
+    branches: [sf-role-permissions, sf-shared-dashboard, sf-mobile-install]
     paths:
       - "index.html"
+      - "mobile.css"
+      - "app-platform.js"
+      - "app.webmanifest"
+      - "sw.js"
+      - "offline.html"
+      - "assets/**"
       - "role-tasks.js"
       - "shared-panel.js"
       - "access.js"
@@ -15,7 +21,7 @@ permissions:
   contents: read
 jobs:
   permissions:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -28,3 +34,8 @@ jobs:
       - run: npm install --no-save --no-audit --no-fund firebase@11.10.0 @firebase/rules-unit-testing@4.0.1 firebase-tools@14.12.0 playwright-core@1.55.1
       - run: npx firebase emulators:exec --project demo-sf-community --config tests/firebase.json --only database "node tests/permissions.mjs"
       - run: node tests/ui.cjs
+      - run: node tests/install.cjs
+      - run: npx playwright-core install --with-deps webkit
+      - run: node tests/ui.cjs
+        env:
+          SF_TEST_ENGINE: webkit

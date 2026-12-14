@@ -1,4 +1,4 @@
-const fs=require('fs'), {chromium}=require('playwright-core'),assert=require('assert/strict');
+const fs=require('fs'), {chromium,webkit,devices}=require('playwright-core'),assert=require('assert/strict');
 const guestEmail='team.member.sf@example.test';
 const hash=email=>require('node:crypto').createHash('sha256').update(email).digest('hex');
 const app='https://sf.local/';
@@ -29,9 +29,11 @@ export const serverTimestamp=()=>Date.now();
 export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.split('/')[2]],...t});
 `;
 (async()=>{
- const browser=await chromium.launch({channel:'chrome'});
+ const apple = process.env.SF_TEST_ENGINE === 'webkit';
+ const mobile = devices[apple ? 'iPhone 13' : 'Pixel 7'];
+ const browser = apple ? await webkit.launch() : await chromium.launch({channel:'chrome'});
  try{
- const ctx=await browser.newContext();
+ const ctx=await browser.newContext({...mobile,viewport:{width:1280,height:800},serviceWorkers:'block'});
  const admin=await ctx.newPage(),guest=await ctx.newPage(),errors=[],bad=[],writes=[];
  const payload={projects:[{id:1,name:'Prueba',steps:[{name:'Privada',done:true}]},{id:2,name:'Prueba'},{id:90001,name:'Nexora Store'}],tasks:[{id:9,name:'Coordinar entrega',done:false}],activity:[{text:'restricted',date:new Date().toISOString()}],sfBookmarks:[{name:'restricted'}],nexoraSales:[{name:'restricted'}],name:'Stiven'};
  for(const p of [admin,guest]){p.setDefaultTimeout(6500);p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)});
@@ -53,7 +55,11 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
    const source=fs.readFileSync(f,'utf8').replace(/(collaboratorSlots = new Map\(\[\[")[0-9a-f]{64}/,(_,start)=>start+hash(guestEmail));
    return r.fulfill({contentType:'text/javascript',body:source});
   }
-  if(url.host==='sf.local'&&/^[a-z-]+\.(js|html)$/.test(f)&&fs.existsSync(f))return r.fulfill({contentType:f.endsWith('.js')?'text/javascript':'text/html',body:fs.readFileSync(f)});
+  if(url.host==='sf.local'){
+   const file = url.pathname==='/'?'index.html':url.pathname.slice(1);
+   const types={css:'text/css',js:'text/javascript',html:'text/html',png:'image/png',webp:'image/webp',webmanifest:'application/manifest+json'};
+   if(/^(assets\/)?[a-z0-9.-]+$/.test(file)&&fs.existsSync(file))return r.fulfill({contentType:types[file.split('.').pop()],body:fs.readFileSync(file)});
+  }
   return r.abort()
  });
  }
@@ -61,8 +67,21 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
  const login=async(p,name)=>{await p.goto(app);await p.fill('#identifier',name);await p.fill('#password','test');await p.click('#accessSubmit')};
  const fits=async(p,selector)=>{assert.ok(await p.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+1),selector+' overflow')};
  await guest.setViewportSize({width:360,height:760});
+ await guest.goto(app+'?instalar=1');
+ const guide=guest.locator('#installGuide');
+ await guide.waitFor();
+ assert.match(await guide.innerText(),apple?/Safari.*Compartir/s:/Chrome.*Instalar/s);
+ assert.ok(await guest.locator('#installFromPhone').isHidden());
+ await btn(guest,'Cerrar instrucciones').click();
  await login(guest,guestEmail);
  await guest.waitForSelector('.sf-member .sf-home');
+ await guest.locator('#sfMore').click();
+ const guestMenu=guest.locator('#mobileMenu');
+ assert.ok(await guestMenu.getByRole('button',{name:'Instalar app'}).isVisible());
+ assert.equal(await guestMenu.getByText(/Finanzas|Mis enlaces|Equipo|Asignar tareas/).count(),0);
+ await guestMenu.getByRole('button',{name:'Tareas',exact:true}).click();
+ await guest.getByRole('heading',{name:'Tareas',exact:true}).waitFor();
+ await guest.locator('#nav [data-page="home"]').click();
  await login(admin,'stiven');
  const pct=admin.locator('[data-sf-project="1"] .sf-project-pct');
  assert.equal(await pct.innerText(),'100%');
@@ -122,16 +141,41 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
  await admin.click('[data-sf-project="1"]');
  await admin.setViewportSize({width:360,height:760});
  await fits(admin,'.top');
+ await fits(admin,'html');
+ await fits(guest,'html');
+ await admin.locator('#nav [data-view="projects"]').click();
+ await admin.getByRole('heading',{name:'Mis proyectos',exact:true}).waitFor();
+ await admin.locator('#sfMore').click();
+ const adminMenu=admin.locator('#mobileMenu');
+ assert.ok(await adminMenu.getByRole('button',{name:'Finanzas generales'}).isVisible());
+ await adminMenu.getByRole('button',{name:'Mis enlaces',exact:true}).click();
+ await admin.getByRole('heading',{name:'Mis enlaces',exact:true}).waitFor();
+ await admin.locator('#nav [data-view="projects"]').click();
+ await admin.locator('summary').filter({hasText:'Prueba'}).first().click();
+ for(const selector of ['#sfMore','#nav [data-view="projects"]','#nav [data-view="tasks"]']){
+  const box=await admin.locator(selector).boundingBox();
+  assert.ok(box && box.height>=44 && box.width>=44, selector+' touch size');
+ }
  await btn(admin,'Asignar tareas').click();
  await fits(admin,'#assignmentManager');
  admin.on('dialog',d=>d.accept());await btn(admin,'Quitar').click();
  await guest.getByText('No hay trabajos asignados.').waitFor();
  await btn(admin,'Cerrar').click();
  assert.equal(await detail.innerText(),'50%');
+ await guest.locator('#nav [data-page="home"]').click();
+ for (const [width,height] of [[320,640],[390,844],[844,390],[768,1024],[1280,800]]) {
+  await guest.setViewportSize({width,height});
+  await fits(guest,'html');
+  if (width <= 760 || height <= 540) {
+   const bar=await guest.locator('.side').boundingBox();
+   assert.ok(await guest.locator('#sfMore').isVisible());
+   assert.ok(bar && Math.abs(bar.y + bar.height - height) <= 1,'bottom bar at '+width+'x'+height);
+  }
+ }
  await guest.goto(app+'?deny');await guest.getByText(/No se pudieron consultar tus trabajos/).waitFor();
  await admin.goto(app+'?deny');await admin.getByText(/Avance parcial/).waitFor();
  await btn(admin,'Asignar tareas').click();assert.ok(await btn(admin,'Asignar a Nexora').isDisabled());
  assert.deepEqual(bad,[]);assert.deepEqual(errors,[]);
- console.log('OK: panel compartido, Mis trabajos, atribución, alias y correo, roles, privacidad, avances, borrador, recarga, retiro, permisos denegados, pantallas de 360 y 1280 px.');
+ console.log((apple?'WebKit / iPhone':'Chromium / Android')+' OK: instalación, navegación táctil, panel compartido, Mis trabajos, atribución, alias y correo, roles, privacidad, avances, borrador, recarga, retiro, permisos denegados, pantallas de 320 a 1280 px y modo horizontal.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,217 @@
+:root {
+  --sf-accent: #8be6f0;
+  --sf-sheet: #142c3e;
+  --sf-line: #ffffff26;
+  --sf-muted: #b6cdd7;
+}
+
+#sfMore { display: none; }
+.task-toggle-target { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.install-access, .install-side, .sheet-close {
+  color: #dceff5;
+  background: transparent;
+  border: 1px solid var(--sf-line);
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.install-access, .install-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+}
+.install-access { width: 100%; margin-top: 14px; font-weight: 650; }
+.install-side { width: 100%; margin: 12px 0 6px; }
+.install-access span, .install-side span { color: var(--sf-accent); font-size: 19px; }
+.install-access:hover, .install-side:hover, .menu-destinations > :hover { background: #ffffff10; }
+.install-access:focus-visible, .install-side:focus-visible, .utility-sheet :focus-visible {
+  outline: 2px solid var(--sf-accent);
+  outline-offset: 2px;
+}
+
+.utility-sheet {
+  max-height: min(85vh, 660px);
+  max-height: min(85dvh, var(--sf-visible-height, 85dvh), 660px);
+  width: min(440px, calc(100% - 24px));
+  margin: auto;
+  padding: 22px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: #effaff;
+  background: var(--sf-sheet);
+  border: 1px solid #638091;
+  border-radius: 20px;
+  box-shadow: 0 18px 70px #06111ccc;
+}
+.utility-sheet::backdrop { background: #030d17ad; }
+.sheet-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.sheet-header h2 { flex: 1; margin: 0; font-size: 21px; letter-spacing: -.02em; }
+.sheet-header img { border-radius: 12px; object-fit: contain; }
+.sheet-close { flex: 0 0 44px; width: 44px; height: 44px; font-size: 24px; line-height: 1; }
+.utility-sheet :is(.primary, .secondary) { min-height: 46px; }
+.sheet-actions { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--sf-line); }
+.sheet-actions button { flex: 1; }
+.menu-destinations { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.menu-destinations > * {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 50px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--sf-line);
+  background: #ffffff08;
+  color: #edf9ff;
+  text-align: start;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.menu-destinations span { color: var(--sf-accent); flex: 0 0 20px; font-size: 18px; text-align: center; }
+.menu-destinations [aria-current] { border-color: var(--sf-accent); }
+#installSteps { padding-inline-start: 1.5em; margin: 0 0 12px; line-height: 1.5; }
+#installSteps li { margin: 10px 0; padding-inline-start: 4px; }
+#installSteps li::marker { font-weight: 700; color: var(--sf-accent); }
+#installStatus:empty { display: none; }
+#installFromPhone { display: flex; align-items: center; gap: 16px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--sf-line); }
+#installFromPhone img { flex: 0 0 auto; background: white; border-radius: 6px; image-rendering: pixelated; }
+#installFromPhone p { margin: 0; color: var(--sf-muted); }
+#networkNotice { position: sticky; top: 0; z-index: 6; padding: 10px 16px; background: #ffe7b7; color: #372410; font-size: 14px; text-align: center; }
+@media (min-width: 761px) and (max-width: 850px) {
+  .install-side b { display: none; }
+}
+
+@media (max-width: 760px), (max-width: 1000px) and (max-height: 540px) and (pointer: coarse) {
+  html { -webkit-text-size-adjust: 100%; }
+  html:has(dialog[open]) { overflow: hidden; }
+  #gate {
+    min-height: 100svh;
+    padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+      max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+  .access-card { padding: clamp(20px, 6vw, 30px); }
+  .access-card input, .access-card #accessSubmit { min-height: 48px; }
+  .sf-handset-controls .shell {
+    display: block;
+    min-width: 0;
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+      calc(88px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .sf-handset-controls .shell .side {
+    position: fixed;
+    z-index: 8;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: minmax(0,3fr) minmax(0,1fr);
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    height: auto;
+    padding: 6px max(8px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+    overflow: visible;
+    background: #102638;
+    border: 0;
+    border-top: 1px solid #8bdae03b;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -4px 22px #06152744;
+    backdrop-filter: none;
+  }
+  .sf-handset-controls .shell .side > :not(#nav):not(#sfMore) { display: none; }
+  .sf-handset-controls .shell .side #nav.nav {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .sf-handset-controls .shell .side #nav > * { display: none; }
+  .sf-handset-controls .shell .side #nav > :is([data-view=home],[data-view=projects],[data-view=tasks],[data-page=home],[data-page=projects],[data-page=work]),
+  .sf-handset-controls .shell .side #sfMore {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    height: 54px;
+    min-width: 0;
+    margin: 0 2px;
+    padding: 4px 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: #c7dce4;
+    font: inherit;
+  }
+  .sf-handset-controls .shell .side #nav > button.active,
+  .sf-handset-controls .shell .side #sfMore[aria-expanded=true],
+  .sf-handset-controls .shell .side:has(.nav button.active):not(:has(#nav > :is([data-view=home],[data-view=projects],[data-view=tasks],[data-page=home],[data-page=projects],[data-page=work]).active)) #sfMore {
+    background: #1b4053;
+    color: #a5f3f8;
+  }
+  .sf-handset-controls .shell .side #nav > button b, .sf-handset-controls #sfMore b {
+    display: block; flex: none; font-size: 12px; line-height: 1.25; font-weight: 650; white-space: nowrap;
+  }
+  .sf-handset-controls .shell .side #nav > button span, .sf-handset-controls #sfMore span {
+    height: 21px; font-size: 20px; line-height: 21px; width: auto;
+  }
+  .sf-handset-controls #sfMore span { letter-spacing: 2px; font-size: 14px; }
+  .sf-handset-controls .shell #projectExpand > svg { width: 20px; height: 21px; }
+  .sf-handset-controls .shell #projectExpand .project-arrow { display: none; }
+  .sf-handset-controls.sf-typing .shell .side { display: none; }
+
+  .sf-handset-controls .shell .top {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    min-width: 0; padding: 10px; margin-bottom: 10px;
+  }
+  .sf-handset-controls .shell .top #search { flex: 1 0 100%; min-width: 0; width: 100%; }
+  .sf-handset-controls .shell .top #logout { display: none; }
+  .sf-handset-controls .shell .top #sfManageWork { flex: 1; }
+  .sf-handset-controls .shell .top #openProfile { flex: 0 1 auto; width: auto; max-width: 48%; }
+  .sf-handset-controls .shell .top #openProfile .profile-name { font-size: 13px; }
+  .sf-handset-controls .shell.sf-member .top #search { flex: 1; width: auto; }
+  .shell .body { padding: clamp(12px, 3vw, 18px); }
+  .shell .main, .shell .item, .sf-panel, .nx-section, .biz-company { min-width: 0; }
+  .shell :is(button,a.secondary,a.primary,summary), dialog :is(button,a.secondary,a.primary) {
+    min-height: 44px; touch-action: manipulation;
+  }
+  .shell button.del { min-width: 44px; }
+  .shell :is(.tag,button,.biz-company h2) { overflow-wrap: anywhere; }
+  .shell :is(.primary,.secondary), dialog :is(.primary,.secondary) { white-space: normal; }
+  .shell :is(a.secondary,a.primary) { display: inline-flex; align-items: center; justify-content: center; }
+  .shell .sf-quick, .shell .airow, .shell .head { row-gap: 8px; }
+  .shell .airow > :is(input,select) { min-width: min(100%,145px); max-width: 100%; }
+  body :is(input:not([type=checkbox]):not([type=hidden]), select, textarea) {
+    font-size: max(16px,1em); min-height: 44px; max-width: 100%;
+  }
+  #sfBookmarkForm label { min-width: 0; }
+  .shell .project-step, .shell .sf-task-row { min-height: 48px; }
+  .shell .check { width: 22px; height: 22px; margin: 0 3px; }
+  .shell .task-toggle-target { flex: 0 0 44px; min-height: 44px; }
+  .shell :focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 2px; }
+  .shell h1:focus { outline: none; }
+  .shell .sf-task-row, .shell .sf-project-row, .project-step { scroll-margin-block-end: 84px; }
+  dialog {
+    box-sizing: border-box;
+    max-width: calc(100% - 16px);
+    max-height: min(88dvh, calc(var(--sf-visible-height, 100dvh) - 18px));
+    overflow: auto; overscroll-behavior: contain;
+  }
+  dialog.utility-sheet {
+    inset: auto 0 0;
+    margin: 0 auto;
+    width: min(100%, 540px);
+    max-width: 100%;
+    padding: 18px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+    border-radius: 22px 22px 0 0;
+  }
+  .sheet-actions button, #confirmInstall { min-height: 48px; }
+  #confirmInstall { width: 100%; }
+  #syncBar:has(#syncStatus:not(:empty)) { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  #networkNotice { padding-top: max(10px,env(safe-area-inset-top)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .utility-sheet, .shell .sf-track > span { transition: none; }
+}

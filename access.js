@@ -1,4 +1,4 @@
-import {panelData, teamReview} from "./shared-panel.js?v=4";
+import {panelData, teamReview} from "./shared-panel.js?v=5";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import {
   getAuth, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword,
@@ -104,7 +104,7 @@ async function openWorkspace(user) {
   if (digest !== ownerDigest) {
     const slot = collaboratorSlots.get(digest);
     if (slot !== "nexora") throw new Error("access-denied");
-    const { startAssignedWorkspace } = await import("./role-tasks.js?v=4");
+    const { startAssignedWorkspace } = await import("./role-tasks.js?v=5");
     if (auth.currentUser?.uid !== user.uid) return;
     stopTasks = startAssignedWorkspace(app, user.email.toLowerCase());
     openedUid = user.uid;
@@ -146,7 +146,7 @@ async function openWorkspace(user) {
   el("retryPanel").hidden = true;
   el("gate").hidden = true;
   document.querySelector(".shell").hidden = false;
-  import("./role-tasks.js?v=4").then(({addAssignmentManager}) => {
+  import("./role-tasks.js?v=5").then(({addAssignmentManager}) => {
     if (auth.currentUser?.uid === user.uid) {
       stopTasks = addAssignmentManager(app, workspace, async email =>
         collaboratorSlots.get(await emailDigest(email)) === "nexora");

@@ -63,6 +63,18 @@ export function memberPanel(onComplete) {
   badge.className='sf-member-badge';
   badge.innerHTML='<b>Nexora</b><small>Colaborador</small>';
   document.getElementById('openProfile').replaceWith(badge);
+  const confirmation=document.createElement('dialog');
+  confirmation.className='utility-sheet sf-completion-dialog';
+  confirmation.setAttribute('aria-labelledby','sfCompletionTitle');
+  confirmation.setAttribute('aria-describedby','sfCompletionTask sfCompletionHelp');
+  confirmation.innerHTML='<header class="sheet-header"><h2 id="sfCompletionTitle">¿Completar este trabajo?</h2></header>'+
+    '<p id="sfCompletionTask"></p><p id="sfCompletionHelp">Si lo marcas por error, Stiven tendrá que reabrirlo.</p>'+
+    '<form method="dialog" class="sheet-actions">'+
+    '<button type="submit" class="secondary" value="cancel" autofocus>Cancelar</button>'+
+    '<button type="submit" class="primary" value="complete">Confirmar</button></form>';
+  const taskSummary=confirmation.querySelector('#sfCompletionTask');
+  shell.append(confirmation);
+  let requestedCompletion=null;
   search.placeholder='Buscar proyectos o trabajos…';
   content.setAttribute('aria-label','Panel de Nexora');
   const render=()=>{
@@ -111,22 +123,44 @@ export function memberPanel(onComplete) {
     else if(page==='work'){
       const filters=[['all','Todos',entries.length],['pending','Pendientes',pending],['done','Completados',completed]];
       html=heading('Mis trabajos','Aquí puedes completar las tareas que te asignó Stiven.')+
-        '<div class="sf-quick">'+filters.map(([key,title,n])=>'<button class="'+(filter===key?'primary':'secondary')+'" type="button" data-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+title+' · '+n+'</button>').join('')+'</div>'+
+        '<div class="sf-work-filters" role="group" aria-label="Filtrar trabajos">'+filters.map(([key,title,n])=>'<button class="'+(filter===key?'primary':'secondary')+'" type="button" data-filter="'+key+'" aria-pressed="'+(filter===key)+'"><span>'+title+'</span><strong>'+n+'</strong></button>').join('')+'</div>'+
         section('Asignaciones de Nexora',workRows(filter));
     }
     const notices=[page==='work'?'':panelNotice,workNotice,error,saving?'Guardando…':''].filter(Boolean);
     content.innerHTML='<div class="sf-home">'+(notices.length?'<p role="status" class="sf-assignment-warning">'+esc(notices.join(' '))+'</p>':'')+html+'</div>';
     nav.querySelectorAll('button').forEach(b=>{b.classList.toggle('active',b.dataset.page===page);if(b.dataset.page===page)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   };
-  shell.addEventListener('click',async e=>{
+  shell.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.page){page=b.dataset.page;filter='all';search.value='';render();return}
-    if(b.dataset.filter){filter=b.dataset.filter;render();return}
+    if(b.dataset.filter){
+      filter=b.dataset.filter;
+      render();
+      content.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+      return;
+    }
     const id=b.dataset.complete;
-    if(!id||saving||!entries.some(([key,t])=>key===id&&!t.done))return;
+    if(!id||saving||confirmation.open)return;
+    const task=entries.find(([key,t])=>key===id&&!t.done)?.[1];
+    if(!task)return;
+    requestedCompletion=id;
+    taskSummary.textContent=[task.name,task.project].filter(Boolean).join(' · ');
+    confirmation.returnValue='';
+    confirmation.showModal();
+  });
+  confirmation.addEventListener('close',async ()=>{
+    const id=requestedCompletion;
+    requestedCompletion=null;
+    if(confirmation.returnValue!=='complete'||!id||saving||!entries.some(([key,t])=>key===id&&!t.done))return;
     saving=true;error='';render();
     try{await onComplete(id)}catch{error='No se pudo completar el trabajo. Vuelve a intentarlo.'}
-    finally{saving=false;render()}
+    finally{
+      saving=false;render();
+      if(content.contains(document.activeElement)||document.activeElement===document.body){
+        const heading=content.querySelector('h1');
+        if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
+      }
+    }
   });
   search.oninput=render;
   const warn=e=>{if(saving){e.preventDefault();e.returnValue=''}};

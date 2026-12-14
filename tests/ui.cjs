@@ -31,7 +31,7 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
 (async()=>{
  const apple = process.env.SF_TEST_ENGINE === 'webkit';
  const mobile = devices[apple ? 'iPhone 13' : 'Pixel 7'];
- const browser = apple ? await webkit.launch() : await chromium.launch({channel:'chrome'});
+ const browser = apple ? await webkit.launch() : await chromium.launch(process.env.SF_CHROMIUM_PATH ? {executablePath:process.env.SF_CHROMIUM_PATH} : {channel:'chrome'});
  try{
  const ctx=await browser.newContext({...mobile,viewport:{width:1280,height:800},serviceWorkers:'block'});
  const admin=await ctx.newPage(),guest=await ctx.newPage(),errors=[],bad=[],writes=[];
@@ -64,6 +64,8 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
  });
  }
  const btn=(p,name)=>p.getByRole('button',{name,exact:true});
+ const confirmation=guest.getByRole('dialog',{name:'¿Completar este trabajo?'});
+ const confirmWork=async()=>{await btn(guest,'Completar').click();await btn(confirmation,'Confirmar').click()};
  const login=async(p,name)=>{await p.goto(app);await p.fill('#identifier',name);await p.fill('#password','test');await p.click('#accessSubmit')};
  const fits=async(p,selector)=>{assert.ok(await p.locator(selector).evaluate(el=>el.scrollWidth<=el.clientWidth+1),selector+' overflow')};
  await guest.setViewportSize({width:360,height:760});
@@ -113,8 +115,23 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
  assert.equal(await guest.locator('[data-complete]').count(),1);
  await admin.click('[data-sf-project="1"]');
  await admin.fill('#step-1','borrador');
+ await guest.setViewportSize({width:320,height:640});
+ await fits(guest,'.sf-work-filters');
  await btn(guest,'Completar').click();
+ await confirmation.getByText('Tarea <prueba> · Prueba',{exact:true}).waitFor();
+ await fits(guest,'.sf-completion-dialog');
+ for(const label of ['Cancelar','Confirmar']){
+  const box=await btn(confirmation,label).boundingBox();
+  assert.ok(box&&box.height>=44&&box.width>=44,label+' touch size');
+ }
+ assert.equal(await btn(confirmation,'Cancelar').evaluate(e=>e===document.activeElement),true);
+ await btn(confirmation,'Cancelar').click();
+ await confirmation.waitFor({state:'hidden'});
+ assert.equal(await btn(guest,'Completar').count(),1);
  const detail=admin.locator('details[open] .project-progress span');
+ assert.equal(await detail.innerText(),'50%','cancel does not update progress');
+ assert.ok(await btn(guest,'Completar').evaluate(e=>e===document.activeElement),'cancel returns focus');
+ await confirmWork();
  await admin.waitForFunction(()=>document.querySelector('details[open] .project-progress span')?.textContent==='100%');
  assert.equal(await admin.inputValue('#step-1'),'borrador');
  await guest.reload();
@@ -135,7 +152,7 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
  assert.equal(writes.length,2);assert.ok(!writes[1].payload.includes('Tarea <prueba>'));
  await admin.locator('#nav [data-view="tasks"]').click();
  await admin.getByText('Trabajos de Nexora').waitFor();
- await btn(guest,'Completar').click();
+ await confirmWork();
  await admin.locator('.sf-review').getByText(/Nexora · /).waitFor();
  await admin.locator('#nav [data-view="home"]').click();
  await admin.click('[data-sf-project="1"]');

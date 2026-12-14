@@ -215,3 +215,32 @@
 @media (prefers-reduced-motion: reduce) {
   .utility-sheet, .shell .sf-track > span { transition: none; }
 }
+
+.sf-work-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 430px);
+}
+.sf-work-filters button {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 6px 3px;
+  min-width: 0;
+  min-height: 46px;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sf-work-filters strong {
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: #819eaa30;
+  font-variant-numeric: tabular-nums;
+}
+#sfCompletionTask { overflow-wrap: anywhere; font-size: 16px; font-weight: 700; color: #effaff; }
+#sfCompletionHelp { margin-top: 10px; }

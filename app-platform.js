@@ -16,14 +16,12 @@
   const isWindows = !isAppleMobile && !isAndroid && !/Windows Phone|Win32; x86/i.test(ua) &&
     (/^Win/i.test(platform) || /Windows NT/i.test(ua));
   const download = isAndroid ? 'SF-Community.apk' : isWindows ? 'SF-Community.exe' : '';
-  const label = isAndroid ? 'Descargar APK' : isWindows ? 'Descargar EXE' :
-    isAppleMobile ? 'Instalar en iOS' : 'Opciones de instalación';
+  const label = 'Descargar';
 
   function refreshInstallControls() {
     for (const button of document.querySelectorAll('[data-sf-install]')) {
       button.hidden = !download && installed();
-      const title = isAndroid ? 'Descargar para Android (.apk)' :
-        isWindows ? 'Descargar para Windows de 64 bits (.exe)' : label;
+      const title = label;
       button.title = title;
       button.setAttribute('aria-label', title);
       const bold = button.querySelector('b');

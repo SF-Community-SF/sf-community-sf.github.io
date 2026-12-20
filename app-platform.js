@@ -8,42 +8,67 @@
   const installStatus = document.getElementById('installStatus');
   const side = document.querySelector('.side');
   const standalone = matchMedia('(display-mode: standalone)');
-  const isAppleMobile = /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  let installEvent = null;
-  let justInstalled = false;
+  const platform = navigator.userAgentData?.platform || navigator.platform || '';
+  const ua = navigator.userAgent;
+  const isAppleMobile = /iPad|iPhone|iPod/i.test(ua) ||
+    (/Mac/i.test(platform) && navigator.maxTouchPoints > 1);
+  const isAndroid = !isAppleMobile && (/Android/i.test(platform) || /Android/i.test(ua));
+  const isWindows = !isAppleMobile && !isAndroid && !/Windows Phone|Win32; x86/i.test(ua) &&
+    (/^Win/i.test(platform) || /Windows NT/i.test(ua));
+  const download = isAndroid ? 'SF-Community.apk' : isWindows ? 'SF-Community.exe' : '';
+  const label = isAndroid ? 'Descargar APK' : isWindows ? 'Descargar EXE' :
+    isAppleMobile ? 'Instalar en iOS' : 'Opciones de instalación';
+
+  function refreshInstallControls() {
+    for (const button of document.querySelectorAll('[data-sf-install]')) {
+      button.hidden = !download && installed();
+      const title = isAndroid ? 'Descargar para Android (.apk)' :
+        isWindows ? 'Descargar para Windows de 64 bits (.exe)' : label;
+      button.title = title;
+      button.setAttribute('aria-label', title);
+      const bold = button.querySelector('b');
+      if (bold) bold.textContent = label;
+      else {
+        const icon = button.querySelector('span');
+        if (icon) button.replaceChildren(icon, document.createTextNode(' ' + label));
+        else button.textContent = label;
+      }
+    }
+    installAction.hidden = !!download || isAppleMobile || installed() || !installEvent;
+  }
 
   function installed() {
     return justInstalled || standalone.matches || navigator.standalone === true;
   }
+  let installEvent = null;
+  let justInstalled = false;
 
-  function refreshInstallControls() {
-    for (const button of document.querySelectorAll('[data-sf-install]')) {
-      button.hidden = installed();
-    }
-    installAction.hidden = installed() || !installEvent;
+  function downloadFile() {
+    const a = document.createElement('a');
+    a.href = './descargas/' + download;
+    a.download = download;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   function showInstallGuide() {
-    if (installed()) return;
+    if (!download && installed()) return;
+    document.getElementById('installTitle').textContent = isAppleMobile ? 'SF Community en iOS' : 'Instalar SF Community';
     let instructions;
-    if (installEvent) {
-      instructions = ['Toca Instalar y confirma en la ventana de tu navegador.'];
+    if (download) {
+      instructions = isAndroid ? ['Descarga el APK y ábrelo en Android 8 o posterior.'] :
+        ['Descarga el EXE para Windows de 64 bits. Requiere Microsoft WebView2.'];
     } else if (isAppleMobile) {
       instructions = [
-        'Abre esta página en Safari y toca Compartir. En algunas versiones está dentro de Más (…).',
-        'Selecciona Agregar a inicio o Añadir a la pantalla de inicio.',
-        'Si aparece Abrir como app web, actívalo. Toca Agregar.'
+        'Para usar la versión web, abre esta página en Safari y toca Compartir.',
+        'Selecciona Añadir a la pantalla de inicio.',
+        'Activa Abrir como app web si aparece y toca Añadir.'
       ];
-    } else if (isAndroid) {
-      instructions = [
-        'Abre esta página en Chrome y toca el menú ⋮.',
-        'Elige Instalar aplicación o Agregar a la pantalla principal. Si ves Instalar y crear acceso directo, entra allí.',
-        'Confirma con Instalar.'
-      ];
+    } else if (installEvent) {
+      instructions = ['Toca Instalar y confirma en la ventana de tu navegador.'];
     } else {
-      instructions = ['En Chrome o Edge, abre el menú y busca la opción para instalar esta página como aplicación.'];
+      instructions = ['Usa SF Community en el navegador o escanea el código con tu celular.'];
     }
     const steps = document.getElementById('installSteps');
     steps.replaceChildren(...instructions.map(text => {
@@ -53,13 +78,26 @@
     }));
     document.getElementById('installFromPhone').hidden = isAppleMobile || isAndroid;
     refreshInstallControls();
-    if (!guide.open) {
-      installStatus.textContent = '';
-      guide.showModal();
+    if (download) {
+      installAction.hidden = false;
+      installAction.textContent = label;
     }
+    if (isAppleMobile) {
+      const note = document.createElement('p');
+      note.textContent = 'El proyecto para Xcode requiere un Mac y firma de Apple. El ZIP no se instala en el iPhone.';
+      const source = document.createElement('a');
+      source.href = './descargas/SF-Community-iOS.zip';
+      source.download = 'SF-Community-iOS.zip';
+      source.textContent = 'Descargar proyecto de iOS (.zip)';
+      source.style.textDecoration = 'underline';
+      installStatus.replaceChildren(note,source);
+    } else installStatus.textContent = '';
+    if (!guide.open) guide.showModal();
   }
 
   async function requestInstallation() {
+    if (download) { downloadFile(); return; }
+    if (isAppleMobile) { showInstallGuide(); return; }
     const promptEvent = installEvent;
     if (!promptEvent) {
       showInstallGuide();

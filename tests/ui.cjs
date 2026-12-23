@@ -389,6 +389,9 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
             v = window.visualViewport;
           return {
             bottom: rect.bottom,
+            offset: getComputedStyle(bar).bottom,
+            clientHeight: document.documentElement.clientHeight,
+            scale: v?.scale,
             top: rect.top,
             position: getComputedStyle(bar).position,
             visibleBottom: v ? v.offsetTop + v.height : innerHeight,

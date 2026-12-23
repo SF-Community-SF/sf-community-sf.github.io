@@ -216,7 +216,7 @@
   .utility-sheet, .shell .sf-track > span { transition: none; }
 }
 
-@media (forced-colors: none) {
+@media (forced-colors: none) and (pointer: fine) {
   * { scrollbar-width: thin; scrollbar-color: #62b5ce #132b40; }
   .side { scrollbar-color: #72c5dc transparent; }
   @supports selector(::-webkit-scrollbar) {

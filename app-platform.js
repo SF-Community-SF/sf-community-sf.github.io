@@ -265,29 +265,32 @@
       Boolean(editing && viewport.height + 110 < window.innerHeight),
     );
   }
-  // WebKit may position a fixed bar below the visible viewport on rotation.
-  // Measure the actual bar so browser safe-area adjustments are not applied twice.
+  // On rotation WebKit can resize its layout and visual viewports in separate frames.
   let layoutFrame;
   function fitNavigation() {
     cancelAnimationFrame(layoutFrame);
-    layoutFrame = requestAnimationFrame(() => {
-      if (!viewport || side.hidden || side.closest("[hidden]")) return;
-      const css = getComputedStyle(side);
-      const visibleBottom = viewport.offsetTop + viewport.height;
+    let remaining = 4;
+    function measure() {
+      if (!viewport || side.closest("[hidden]")) return;
+      const style = getComputedStyle(side);
+      const current = parseFloat(style.bottom) || 0;
+      const offset =
+        side.getBoundingClientRect().bottom -
+        (viewport.offsetTop + viewport.height);
+      const target = current + offset;
       const gap =
-        side.getBoundingClientRect().bottom +
-        (parseFloat(css.bottom) || 0) -
-        visibleBottom;
-      const adjust =
-        css.position === "fixed" &&
+        style.position === "fixed" &&
         viewport.scale === 1 &&
-        gap > 0 &&
-        gap < 110;
-      document.documentElement.style.setProperty(
-        "--sf-nav-gap",
-        (adjust ? gap : 0) + "px",
-      );
-    });
+        target > 0 &&
+        target < 110
+          ? target
+          : 0;
+      if (Math.abs(gap - current) > 0.5 || style.position !== "fixed") {
+        document.documentElement.style.setProperty("--sf-nav-gap", gap + "px");
+      }
+      if (--remaining > 0) layoutFrame = requestAnimationFrame(measure);
+    }
+    layoutFrame = requestAnimationFrame(measure);
   }
   viewport?.addEventListener("resize", fitKeyboard);
   viewport?.addEventListener("resize", fitNavigation);

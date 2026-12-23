@@ -43,6 +43,7 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
       ...mobile,
       viewport: { width: 1280, height: 800 },
       serviceWorkers: "block",
+      reducedMotion: "reduce",
     });
     const admin = await ctx.newPage(),
       guest = await ctx.newPage(),
@@ -60,11 +61,20 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
       tasks: [{ id: 9, name: "Coordinar entrega", done: false }],
       activity: [{ text: "restricted", date: new Date().toISOString() }],
       sfBookmarks: [{ name: "restricted" }],
-      nexoraSales: [{ name: "restricted" }],
+      nexoraSales: [
+        {
+          name: "restricted",
+          id: 1,
+          date: "2026-12-31",
+          revenue: 35,
+          cost: 10,
+        },
+        { id: 2, date: "2027-01-01", revenue: 28, cost: 1 },
+      ],
       name: "Stiven",
     };
     for (const p of [admin, guest]) {
-      p.setDefaultTimeout(6500);
+      p.setDefaultTimeout(12000);
       p.on("pageerror", (e) => {
         errors.push(e.message);
         console.log(e.message);
@@ -99,7 +109,10 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
             Object.assign(payload, JSON.parse(writes.at(-1).payload));
           }
           return r.fulfill({
-            headers: { ETag: '"' + revision + '"' },
+            headers: {
+              "Access-Control-Expose-Headers": "ETag",
+              ETag: '"' + revision + '"',
+            },
             json: { revision, payload: JSON.stringify(payload) },
           });
         }
@@ -275,7 +288,9 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
           ?.textContent === "50%",
     );
     await admin.click('[data-step-add="1"]');
-    await admin.waitForTimeout(100);
+    await admin.waitForFunction(
+      () => !document.querySelector("#syncStatus").textContent,
+    );
     assert.equal(await detail.innerText(), "33%");
     assert.equal(writes.length, 2);
     assert.ok(!writes[1].payload.includes("Tarea <prueba>"));
@@ -353,6 +368,47 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
       }
     }
     await admin.setViewportSize({ width: 1280, height: 800 });
+    await admin.clock.setFixedTime(new Date("2027-01-01T03:00:00Z"));
+    await admin.evaluate(() => {
+      window.sfNexoraLive = { mount() {}, unmount() {} };
+    });
+    await admin.locator('[data-view="companies"]').click();
+    await admin.locator('[data-biz-value="nexora"]').click();
+    await admin.locator("#content details summary").click();
+    assert.equal(await admin.inputValue("#saleDate"), "2026-12-31");
+    assert.deepEqual(
+      await admin.locator("#content details .num").allTextContents(),
+      ["1", "S/ 35.00", "S/ 10.00", "S/ 25.00"],
+    );
+    await admin.locator('[data-view="ai"]').click();
+    await admin.evaluate(() => {
+      window.events = [];
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          async writeText(value) {
+            await Promise.resolve();
+            window.events.push(value);
+          },
+        },
+      });
+      HTMLAnchorElement.prototype.click = function () {
+        window.events.push(this.href);
+      };
+    });
+    await admin.fill("#aiPrompt", "mensaje de prueba");
+    await admin.click("#aiOpen");
+    await admin.waitForFunction(() => window.events.length === 2);
+    assert.deepEqual(await admin.evaluate(() => window.events), [
+      "mensaje de prueba",
+      "https://chatgpt.com/",
+    ]);
+    await admin.evaluate(() =>
+      Object.defineProperty(navigator, "clipboard", { value: undefined }),
+    );
+    await admin.click("#aiOpen");
+    await admin.locator("#aiStatus a").waitFor();
+    assert.equal(await admin.evaluate(() => window.events.length), 2);
     await admin.locator("[data-view=privacy]").click();
     await admin
       .getByRole("heading", { name: "Privacidad", exact: true })

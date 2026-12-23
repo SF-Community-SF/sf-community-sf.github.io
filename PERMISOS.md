@@ -18,3 +18,11 @@ Stiven y Nexora entran por la misma página. Ambas cuentas deben tener el correo
 ## Pruebas
 
 GitHub Actions ejecuta las pruebas del cálculo, el emulador de Realtime Database con cuentas ficticias y las pruebas de interfaz en Chrome con datos simulados. La plantilla de reglas contiene marcadores de correo para las pruebas. Los correos reales se configuran en Firebase.
+
+## Recuperar ediciones del panel
+
+Si una escritura falla, SF Community conserva la edición en la pestaña de esa cuenta y permite seguir trabajando. El botón «Volver a intentar» comprueba la revisión antes de reenviarla. El panel también reintenta al recuperar la red y al volver a cargar la pestaña. Una vez confirmado el guardado, se elimina el borrador.
+
+Mantén la pestaña abierta mientras haya cambios pendientes. Si otro dispositivo guardó una versión distinta, descarga primero la copia privada y protégela, ya que puede contener información financiera. «Abrir versión del servidor» pide confirmación para descartar el borrador local. Las asignaciones del equipo se gestionan por separado.
+
+En iPhone, abre la página en Safari, pulsa Compartir y selecciona «Añadir a la pantalla de inicio».

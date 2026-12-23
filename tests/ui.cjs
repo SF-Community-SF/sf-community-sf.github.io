@@ -359,11 +359,38 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
       await guest.setViewportSize({ width, height });
       await fits(guest, "html");
       if (width <= 760 || height <= 540) {
-        const bar = await guest.locator(".side").boundingBox();
-        assert.ok(await guest.locator("#sfMore").isVisible());
+        await guest.locator("#sfMore").waitFor();
+        // Mobile WebKit may finish resizing its visual viewport after setViewportSize.
+        await guest.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => resolve()),
+              ),
+            ),
+        );
+        const geometry = await guest.locator(".side").evaluate((bar) => {
+          const rect = bar.getBoundingClientRect(),
+            v = window.visualViewport;
+          return {
+            bottom: rect.bottom,
+            top: rect.top,
+            position: getComputedStyle(bar).position,
+            visibleBottom: v ? v.offsetTop + v.height : innerHeight,
+            innerHeight,
+            innerWidth,
+          };
+        });
+        assert.equal(geometry.position, "fixed");
         assert.ok(
-          bar && Math.abs(bar.y + bar.height - height) <= 1,
-          "bottom bar at " + width + "x" + height,
+          geometry.top > 0 &&
+            Math.abs(geometry.bottom - geometry.visibleBottom) <= 1,
+          "bottom bar at " +
+            width +
+            "x" +
+            height +
+            " " +
+            JSON.stringify(geometry),
         );
       }
     }

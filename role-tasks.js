@@ -1,4 +1,4 @@
-import {memberPanel, attribution} from "./shared-panel.js?v=4";
+import {memberPanel, attribution} from "./shared-panel.js?v=5";
 import { getDatabase, ref, onValue, push, child, set, remove, update, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
 const dbURL = "https://sf-community-4d712-default-rtdb.firebaseio.com";

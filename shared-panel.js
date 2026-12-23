@@ -55,7 +55,6 @@ export function memberPanel(onComplete) {
   let saving=false,error='',filter='all';
   const pages=[['home','◫','Resumen'],['projects','▱','Proyectos'],['tasks','☷','Tareas'],['work','✓','Mis trabajos']];
   shell.classList.add('sf-member');
-  shell.querySelector('.brand small').textContent='Equipo SF';
   shell.querySelector('.bottom').textContent='SF Community · Colaborador';
   shell.querySelectorAll('.sf-tracking-nav, .nav.external, .label').forEach(el=>el.remove());
   nav.innerHTML=pages.map(([key,icon,name])=>'<button type="button" data-page="'+key+'" aria-label="'+name+'" title="'+name+'"><span aria-hidden="true">'+icon+'</span><b>'+name+'</b></button>').join('');

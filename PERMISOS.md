@@ -1,6 +1,6 @@
 # SF Community · Panel compartido
 
-Stiven y Nexora entran por la misma página. Ambas cuentas deben tener el correo verificado. Se conserva el acceso de Stiven por alias y correo.
+Stiven y Nexora entran por la misma página. Ambas cuentas deben tener el correo verificado. Para entrar se usa el correo completo o el nombre de usuario de Gmail. El alias anterior ya no se convierte en la dirección del dueño.
 
 ## Qué puede hacer cada cuenta
 

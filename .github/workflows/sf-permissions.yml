@@ -1,9 +1,16 @@
 name: Pruebas de permisos SF
 on:
   push:
-    branches: [sf-role-permissions, sf-shared-dashboard, sf-mobile-install]
+    branches: [main, sf-sync-review, sf-role-permissions, sf-shared-dashboard, sf-mobile-install]
     paths:
       - "index.html"
+      - "dashboard.js"
+      - "dashboard.css"
+      - "lima.js"
+      - "workspace-sync.js"
+      - "businesses.js"
+      - "nexora-live.js"
+      - "portfolio-view.html"
       - "mobile.css"
       - "app-platform.js"
       - "app.webmanifest"
@@ -30,7 +37,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/progress.test.mjs
+      - run: node --test tests/*.test.mjs
       - run: npm install --no-save --no-audit --no-fund firebase@11.10.0 @firebase/rules-unit-testing@4.0.1 firebase-tools@14.12.0 playwright-core@1.55.1
       - run: npx firebase emulators:exec --project demo-sf-community --config tests/firebase.json --only database "node tests/permissions.mjs"
       - run: node tests/ui.cjs

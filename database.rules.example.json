@@ -5,15 +5,27 @@
     "workspaces": {
       "$uid": {
         ".read": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE' && auth.uid === $uid",
-        ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE' && auth.uid === $uid",
-        ".validate": "newData.hasChildren(['revision','payload']) && newData.child('revision').isNumber() && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1) && newData.child('payload').isString() && (!data.child('accessVersion').exists() || newData.child('accessVersion').val() === 2)"
+        ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE' && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['revision','payload']) && newData.child('revision').isNumber() && newData.child('revision').val() === (data.exists() ? data.child('revision').val() + 1 : 1) && newData.child('payload').isString() && (!data.child('accessVersion').exists() || newData.child('accessVersion').val() === 2) && (!newData.hasChild('accessVersion') || newData.child('accessVersion').val() === 2)",
+        "revision": {
+          ".validate": "newData.isNumber()"
+        },
+        "payload": {
+          ".validate": "newData.isString()"
+        },
+        "accessVersion": {
+          ".validate": "newData.val() === 2"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "taskAssignments": {
       ".read": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
       ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'OWNER_EMAIL_HERE'",
       "$member": {
-        ".read": "auth != null && auth.token.email_verified === true && auth.token.email === $member.replace(',', '.')",
+        ".read": "auth != null && auth.token.email_verified === true && auth.token.email === 'MEMBER_EMAIL_HERE' && auth.token.email === $member.replace(',', '.')",
         "$task": {
           ".validate": "newData.hasChildren(['name','project','done'])",
           "name": {
@@ -23,14 +35,14 @@
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 180"
           },
           "done": {
-            ".write": "auth != null && auth.token.email_verified === true && auth.token.email === $member.replace(',', '.') && data.isBoolean() && newData.val() === true",
+            ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'MEMBER_EMAIL_HERE' && auth.token.email === $member.replace(',', '.') && data.val() === false && newData.parent().child('completedAt').val() === now && newData.val() === true",
             ".validate": "newData.isBoolean()"
           },
           "$other": {
             ".validate": false
           },
           "completedAt": {
-            ".write": "auth != null && auth.token.email_verified === true && auth.token.email === $member.replace(',', '.') && !data.exists() && data.parent().child('done').val() === false && newData.parent().child('done').val() === true && newData.val() === now",
+            ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'MEMBER_EMAIL_HERE' && auth.token.email === $member.replace(',', '.') && !data.exists() && data.parent().child('done').val() === false && newData.parent().child('done').val() === true && newData.val() === now",
             ".validate": "newData.isNumber() && newData.parent().child('done').val() === true"
           },
           "byAdmin": {

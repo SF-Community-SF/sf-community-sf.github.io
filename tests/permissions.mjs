@@ -20,6 +20,14 @@ try {
   await deny(set(ref(admin,privatePath),workspace));
   await allow(set(ref(admin,privatePath),{...workspace,revision:2}));
 
+  await deny(remove(ref(admin,privatePath)));
+  await deny(set(ref(admin,privatePath),{...workspace,revision:3,other:true}));
+  await deny(set(ref(admin,privatePath),{...workspace,revision:3,accessVersion:1}));
+  const foreign = db('other','other@example.test');
+  const otherList = 'taskAssignments/other@example,test';
+  await allow(set(ref(admin,otherList+'/task'),task));
+  await deny(get(ref(foreign,otherList)));
+  await deny(update(ref(foreign,otherList+'/task'),{done:true,completedAt:serverTimestamp()}));
   const shared='sharedPanels/nexora';
   const snapshot={revision:2,payload:'{"projects":[],"tasks":[]}'};
   await allow(set(ref(admin,shared),snapshot));
@@ -52,6 +60,7 @@ try {
   await deny(remove(ref(guest,item)));
   await deny(remove(ref(guest,item+'/done')));
   await deny(set(ref(guest,item+'/done'),'true'));
+  await deny(set(ref(guest,item+'/done'),true));
   for (const field of ['name','project','projectId']) await deny(set(ref(guest,item+'/'+field),'otro'));
   await deny(update(ref(guest,item),{name:'otro',done:true}));
   await deny(set(ref(guest,item+'/completedAt'),serverTimestamp()));

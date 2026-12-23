@@ -369,6 +369,21 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
               ),
             ),
         );
+        await guest
+          .waitForFunction(
+            () => {
+              const v = window.visualViewport;
+              return (
+                Math.abs(
+                  document.querySelector(".side").getBoundingClientRect()
+                    .bottom - (v ? v.offsetTop + v.height : innerHeight),
+                ) <= 1
+              );
+            },
+            null,
+            { timeout: 2500 },
+          )
+          .catch(() => {});
         const geometry = await guest.locator(".side").evaluate((bar) => {
           const rect = bar.getBoundingClientRect(),
             v = window.visualViewport;

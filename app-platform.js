@@ -265,7 +265,38 @@
       Boolean(editing && viewport.height + 110 < window.innerHeight),
     );
   }
+  // WebKit may position a fixed bar below the visible viewport on rotation.
+  // Measure the actual bar so browser safe-area adjustments are not applied twice.
+  let layoutFrame;
+  function fitNavigation() {
+    cancelAnimationFrame(layoutFrame);
+    layoutFrame = requestAnimationFrame(() => {
+      if (!viewport || side.hidden || side.closest("[hidden]")) return;
+      const css = getComputedStyle(side);
+      const visibleBottom = viewport.offsetTop + viewport.height;
+      const gap =
+        side.getBoundingClientRect().bottom +
+        (parseFloat(css.bottom) || 0) -
+        visibleBottom;
+      const adjust =
+        css.position === "fixed" &&
+        viewport.scale === 1 &&
+        gap > 0 &&
+        gap < 110;
+      document.documentElement.style.setProperty(
+        "--sf-nav-gap",
+        (adjust ? gap : 0) + "px",
+      );
+    });
+  }
   viewport?.addEventListener("resize", fitKeyboard);
+  viewport?.addEventListener("resize", fitNavigation);
+  viewport?.addEventListener("scroll", fitNavigation);
+  window.addEventListener("resize", fitNavigation);
+  new MutationObserver(fitNavigation).observe(
+    document.querySelector(".shell"),
+    { attributes: true, attributeFilter: ["hidden"] },
+  );
   document.addEventListener("focusin", fitKeyboard);
   document.addEventListener("focusout", () =>
     requestAnimationFrame(fitKeyboard),

@@ -96,12 +96,12 @@
     display: block;
     min-width: 0;
     padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
-      calc(88px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      calc(88px + env(safe-area-inset-bottom) + var(--sf-nav-gap, 0px)) max(10px, env(safe-area-inset-left));
   }
   .sf-handset-controls .shell .side {
     position: fixed;
     z-index: 8;
-    inset: auto 0 0;
+    inset: auto 0 var(--sf-nav-gap, 0px);
     display: grid;
     grid-template-columns: minmax(0,3fr) minmax(0,1fr);
     align-items: stretch;
@@ -208,7 +208,7 @@
   }
   .sheet-actions button, #confirmInstall { min-height: 48px; }
   #confirmInstall { width: 100%; }
-  #syncBar:has(#syncStatus:not(:empty)) { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  #syncBar:has(#syncStatus:not(:empty)) { bottom: calc(74px + env(safe-area-inset-bottom) + var(--sf-nav-gap, 0px)); }
   #networkNotice { padding-top: max(10px,env(safe-area-inset-top)); }
 }
 

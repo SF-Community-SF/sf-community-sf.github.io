@@ -200,7 +200,9 @@
       const label = source.querySelector("b")?.textContent || source.title;
       const icon = document.createElement("span");
       icon.setAttribute("aria-hidden", "true");
-      icon.textContent = source.querySelector("span")?.textContent || "›";
+      const glyph = source.querySelector("span svg, :scope > svg");
+      if (glyph) icon.append(glyph.cloneNode(true));
+      else icon.textContent = source.querySelector("span")?.textContent || "›";
       option.append(icon, document.createTextNode(label));
       if (source.classList.contains("active"))
         option.setAttribute("aria-current", "page");

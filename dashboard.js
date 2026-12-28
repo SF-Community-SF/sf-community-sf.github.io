@@ -344,16 +344,12 @@ window.startWorkspace = function (
       '">' +
       label +
       "</button>";
-    const metric = (label, value, detail, icon) =>
-      '<article class="sf-metric"><span class="sf-metric-icon" aria-hidden="true">' +
-      icon +
-      "</span><p>" +
-      label +
-      "</p><strong>" +
-      value +
-      "</strong><small>" +
-      detail +
-      "</small></article>";
+    const metric = (label, value, detail, icon, progress = null) =>
+      '<article class="sf-metric"><div class="sf-metric-top"><p>' + label +
+      '</p><span class="sf-metric-icon" aria-hidden="true">' + icon +
+      '</span></div><div class="sf-metric-value"><strong>' + value + '</strong>' +
+      (progress === null ? "" : '<span class="sf-metric-progress" style="--sf-score:' + progress + '%" role="img" aria-label="Avance global: ' + progress + ' por ciento"><span aria-hidden="true"></span></span>') +
+      '</div><small>' + detail + '</small></article>';
     const projectRows = ps
       .filter((x) => match(x.p))
       .slice(0, 6)
@@ -413,7 +409,7 @@ window.startWorkspace = function (
       })
       .join("");
     return (
-      '<div class="sf-home"><section class="sf-welcome sf-console-welcome sf-hud"><div class="sf-console-strip"><span><i aria-hidden="true"></i> SF / CENTRAL DE OPERACIONES</span><span class="sf-console-badge">ACCESO ADMINISTRATIVO</span></div><div class="sf-console-heading"><span class="sf-eyebrow">CONSOLA / RESUMEN OPERATIVO</span><h1>Hola, ' +
+      '<div class="sf-home"><section class="sf-welcome sf-console-welcome sf-hud"><div class="sf-console-heading"><div class="sf-heading-text"><span class="sf-eyebrow">Centro de control · Administración</span><h1>Hola, ' +
       esc(db.name) +
       '</h1><p class="sf-console-date">' +
       esc(
@@ -425,10 +421,10 @@ window.startWorkspace = function (
           year: "numeric",
         }),
       ) +
-      '</p><div class="sf-hud-meta"><span><b>' + projects.length + '</b> PROYECTOS</span><span><b>' + pending.length + '</b> PENDIENTES</span></div></div><div class="sf-hud-telemetry"><img class="sf-hud-logo" src="assets/sf-logo.webp" alt="SF" width="64" height="64"><div class="sf-hud-reading"><span>AVANCE GLOBAL</span><div class="sf-hud-dial" style="--sf-score:' + pct + '%" role="img" aria-label="Avance global: ' + pct + ' por ciento"><div><strong>' + pct + '<small>%</small></strong></div></div><span>' + allDone + '/' + allCount + ' FINALIZADOS</span></div></div>' + policyNotice() + '<div class="sf-console-actionbar"><span class="sf-action-caption">OPERACIONES / CREAR</span><div class="sf-quick sf-console-actions">' +
+      '</p></div><img class="sf-heading-logo" src="assets/sf-logo.webp" alt="SF" width="48" height="48"></div><div class="sf-console-actionbar"><div class="sf-quick sf-console-actions">' +
       add("projects", "＋ Proyecto") +
       add("tasks", "＋ Tarea") +
-      '<button class="primary" data-biz-action="new" data-biz-value="">＋ Empresa</button></div></div></section><div class="sf-metrics">' +
+      '<button class="secondary" data-biz-action="new" data-biz-value="">＋ Empresa</button></div></div>' + policyNotice() + '</section><div class="sf-metrics">' +
       metric(
         "Proyectos activos",
         projects.length - finished,
@@ -452,6 +448,7 @@ window.startWorkspace = function (
         pct + "%",
         allDone + " de " + allCount + " elementos finalizados",
         "◉",
+        pct,
       ) +
       '</div><div class="sf-dashboard-grid"><section class="sf-panel"><div class="sf-panel-head"><div><h2>Mis proyectos</h2><p>Avance según actividades registradas</p></div>' +
       nav("projects", "Ver todos") +

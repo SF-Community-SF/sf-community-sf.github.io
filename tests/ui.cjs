@@ -265,15 +265,15 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
     assert.ok(await dismissPolicy.isEnabled());
     assert.ok(Date.now() - policyStart >= 5000);
     await admin.emulateMedia({ reducedMotion: "no-preference" });
-    assert.equal(await admin.locator(".sf-hud").evaluate(el => getComputedStyle(el, "::before").animationName), "sf-hud-rail");
+    assert.equal(await admin.locator(".sf-aurora").evaluate(el => getComputedStyle(el, "::before").animationName), "sf-executive-glow");
     await admin.emulateMedia({ reducedMotion: "reduce" });
-    assert.equal(await admin.locator(".sf-hud").evaluate(el => getComputedStyle(el, "::before").animationName), "none");
+    assert.equal(await admin.locator(".sf-aurora").evaluate(el => getComputedStyle(el, "::before").animationName), "none");
     await dismissPolicy.click();
     await reopenPolicy.waitFor();
     await admin.setViewportSize({ width: 390, height: 844 });
     await fits(admin, ".sf-console-welcome");
     await fits(admin, ".sf-console-actions");
-    await fits(admin, ".sf-hud-telemetry");
+    await fits(admin, ".sf-metric-progress");
     await admin.fill("#search", "Prueba");
     await admin.fill("#search", "");
     await reopenPolicy.waitFor();

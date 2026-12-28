@@ -493,7 +493,6 @@ window.startWorkspace = function (
       nav("nexora", "Consultar Nexora Store", true) +
       '</div></div><section class="sf-shortcuts"><h2>Accesos rápidos</h2><div class="sf-quick">' +
       nav("companies", "Mis empresas") +
-      nav("bookmarks", "Mis enlaces") +
       nav("team", "Equipo") +
       nav("ai", "SF Intelligence") +
       nav("settings", "Configuración") +
@@ -836,12 +835,6 @@ window.startWorkspace = function (
       go(b.dataset.view);
     }
   };
-  document.querySelector(".nav.external").addEventListener("click", (e) => {
-    if (e.target.closest('[data-view="bookmarks"]')) {
-      $("search").value = "";
-      go("bookmarks");
-    }
-  });
   $("content").addEventListener("click", (e) => {
     if (!["bookmarks", "privacy"].includes(view)) return;
     const b = e.target.closest("button");

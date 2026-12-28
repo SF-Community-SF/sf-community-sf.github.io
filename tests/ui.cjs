@@ -254,6 +254,7 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
     const policyStart = Date.now();
     await login(admin, ownerEmail);
     await admin.locator(".sf-console-welcome").waitFor();
+    assert.equal(await admin.locator(".nav.external, [data-view=bookmarks], [data-sf-nav=bookmarks]").count(), 0);
     assert.equal(await admin.locator(".sf-console-policy").count(), 1);
     await admin.getByRole("img", { name: "Avance global: 25 por ciento" }).waitFor();
     const dismissPolicy = admin.getByRole("button", { name: "Cerrar aviso de uso responsable" });
@@ -393,12 +394,9 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
         .getByRole("button", { name: "Finanzas generales" })
         .isVisible(),
     );
-    await adminMenu
-      .getByRole("button", { name: "Mis enlaces", exact: true })
-      .click();
-    await admin
-      .getByRole("heading", { name: "Mis enlaces", exact: true })
-      .waitFor();
+    assert.equal(await adminMenu.getByText(/Mis enlaces|GitHub/).count(), 0);
+    await adminMenu.getByRole("button", { name: "Privacidad", exact: true }).click();
+    await admin.getByRole("heading", { name: "Privacidad", exact: true }).waitFor();
     await admin.locator('#nav [data-view="projects"]').click();
     await admin
       .locator("summary")

@@ -266,8 +266,11 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
     assert.ok(Date.now() - policyStart >= 5000);
     await admin.emulateMedia({ reducedMotion: "no-preference" });
     assert.equal(await admin.locator(".sf-aurora").evaluate(el => getComputedStyle(el, "::before").animationName), "sf-executive-glow");
+    assert.equal(await admin.locator(".sf-hud").evaluate(el => getComputedStyle(el, "::before").animationName), "sf-atmosphere-drift");
+    assert.notEqual(await admin.locator(".sf-flux").evaluate(el => getComputedStyle(el).display), "none");
     await admin.emulateMedia({ reducedMotion: "reduce" });
     assert.equal(await admin.locator(".sf-aurora").evaluate(el => getComputedStyle(el, "::before").animationName), "none");
+    assert.equal(await admin.locator(".sf-hud").evaluate(el => getComputedStyle(el, "::before").animationName), "none");
     await dismissPolicy.click();
     await reopenPolicy.waitFor();
     await admin.setViewportSize({ width: 390, height: 844 });

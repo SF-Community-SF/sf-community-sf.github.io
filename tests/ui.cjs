@@ -557,6 +557,28 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
     await admin.getByText(/Avance parcial/).waitFor();
     await btn(admin, "Asignar tareas").click();
     assert.ok(await btn(admin, "Asignar a Nexora").isDisabled());
+    // Independent desktop context: pointer follows the mouse, then respects reduced motion.
+    await otherDevice.bringToFront();
+    await otherDevice.emulateMedia({ reducedMotion: "no-preference" });
+    await login(otherDevice, ownerEmail);
+    await otherDevice.locator(".sf-home").waitFor();
+    const metricHover = otherDevice.locator(".sf-metric").first();
+    await metricHover.waitFor({ state: "visible" });
+    await otherDevice.waitForTimeout(250);
+    const bounds = await metricHover.boundingBox();
+    assert.ok(bounds);
+    await otherDevice.mouse.move(bounds.x + 20, bounds.y + 20);
+    await otherDevice.waitForFunction(() => document.querySelector(".sf-metric.sf-pointer-active"));
+    const firstX = await metricHover.evaluate(el => el.style.getPropertyValue("--sf-pointer-x"));
+    await otherDevice.mouse.move(bounds.x + 90, bounds.y + 40);
+    await otherDevice.waitForFunction(previous => {
+      const el = document.querySelector(".sf-metric.sf-pointer-active");
+      return el && el.style.getPropertyValue("--sf-pointer-x") !== previous;
+    }, firstX);
+    assert.ok(await otherDevice.locator(".sf-pointer-light.sf-pointer-visible").count());
+    await otherDevice.emulateMedia({ reducedMotion: "reduce" });
+    await otherDevice.waitForFunction(() => !document.querySelector(".sf-pointer-active"));
+    assert.equal(await otherDevice.locator(".sf-pointer-light").evaluate(el => getComputedStyle(el).display), "none");
     assert.deepEqual(bad, []);
     assert.deepEqual(errors, []);
     console.log(

@@ -288,3 +288,55 @@ body { color: var(--sf-ink); background: var(--sf-bg); font-size: 14px; }
   .sf-handset-controls .shell .side #nav > button .sf-nav-icon { width:21px; flex:0 0 21px; }
   .sf-handset-controls .shell .side #nav > button .sf-nav-icon svg { width:20px;height:20px; }
 }
+
+/* Responsive pointer lighting: decorative, subtle, and desktop-only. */
+.sf-pointer-light { display:none; }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .sf-pointer-light {
+    display:block;
+    position:absolute;
+    inset:0;
+    z-index:3;
+    pointer-events:none;
+    background:radial-gradient(ellipse 400px 330px at var(--sf-pointer-x,50%) var(--sf-pointer-y,50%),#ea6f362c 0%,#a9402820 32%,transparent 77%);
+    opacity:0;
+    transition:opacity .35s ease;
+  }
+  .sf-pointer-light.sf-pointer-visible { opacity:1; }
+  .sf-pointer-surface {
+    position:relative;
+    isolation:isolate;
+  }
+  .sf-pointer-surface::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    pointer-events:none;
+    z-index:-1;
+    background:
+      radial-gradient(ellipse 245px 175px at var(--sf-pointer-x,50%) var(--sf-pointer-y,50%),#f88e5e23 0%,#d9673920 26%,transparent 76%);
+    opacity:0;
+    transition:opacity .25s ease-out;
+  }
+  .sf-pointer-surface.sf-pointer-active::after { opacity:1; }
+  .sf-metric.sf-pointer-surface, .sf-panel.sf-pointer-surface,
+  .sf-console-welcome.sf-pointer-surface, .sf-shortcuts.sf-pointer-surface,
+  .nx-section.sf-pointer-surface, .biz-company.sf-pointer-surface, .access-card.sf-pointer-surface, .top.sf-pointer-surface {
+    transition:border-color .2s ease,box-shadow .23s ease,transform .22s ease-out;
+  }
+  .sf-pointer-surface.sf-pointer-active {
+    border-color:#805645;
+    box-shadow:0 5px 24px #0004,inset 0 0 0 1px #ea936310;
+  }
+  .sf-metric.sf-pointer-active { transform:translateY(-2px); box-shadow:0 8px 18px #0005,inset 0 0 0 1px #ea936316; }
+  .sf-console-actions button,.shell .primary,.shell .secondary,.profile-button {
+    transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .18s ease,box-shadow .2s ease;
+  }
+  .sf-console-actions button:hover,.shell .primary:hover,.shell .secondary:hover { transform:translateY(-1px); }
+  .sf-console-actions button:active,.shell .primary:active,.shell .secondary:active { transform:translateY(0) scale(.985); }
+  .sf-project-row .sf-project-mark { transition:transform .18s ease,border-color .18s ease,background-color .18s ease; }
+  .sf-project-row:hover .sf-project-mark { transform:translateX(2px); border-color:#b87a60; background:#392723; }
+  .shell .nav .sf-nav-icon { transition:transform .18s ease,color .18s ease; }
+  .shell .nav button:hover .sf-nav-icon,.shell .nav a:hover .sf-nav-icon { transform:translateX(2px); color:#f8ad89; }
+}

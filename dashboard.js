@@ -385,7 +385,7 @@ window.startWorkspace = function (
           year: "numeric",
         }),
       ) +
-      ' · Tu espacio para crear, organizar y crecer.</p><div class="sf-quick">' +
+      '</p><p><strong>Aviso de uso responsable:</strong> SF Community es una plataforma exclusiva para trabajadores y miembros autorizados que manejan información sensible. Cada usuario es responsable del uso de sus permisos. Cualquier intento de divulgar información confidencial sin autorización dará lugar a la revocación inmediata del acceso y podrá conllevar sanciones o restricciones adicionales según las normas internas. Usa la plataforma correctamente y cumple con tus tareas.</p><div class="sf-quick">' +
       add("projects", "＋ Proyecto") +
       add("tasks", "＋ Tarea") +
       '<button class="primary" data-biz-action="new" data-biz-value="">＋ Empresa</button></div></div><div class="sf-hero-logo"><img src="assets/sf-logo.webp" alt="" width="100" height="100"></div></section><div class="sf-metrics">' +

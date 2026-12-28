@@ -8,7 +8,7 @@ const hash = (email) =>
 const app = "https://sf.local/";
 const mockAuth = `
 export const getAuth=()=>({}),browserLocalPersistence={},setPersistence=async()=>{},signOut=async()=>{},createUserWithEmailAndPassword=()=>{},sendEmailVerification=()=>{},sendPasswordResetEmail=()=>{};
-export const signInWithEmailAndPassword=async(a,email)=>{sessionStorage.setItem('email',email); return {user:a.currentUser={email,uid:email,emailVerified:true,getIdToken:async()=>'test'}}}
+export const signInWithEmailAndPassword=async(a,email,password)=>{if(password==='wrong')throw Object.assign(Error('invalid'),{code:'auth/invalid-credential'});if(password==='network')throw Object.assign(Error('offline'),{code:'auth/network-request-failed'});sessionStorage.setItem('email',email); return {user:a.currentUser={email,uid:email,emailVerified:true,getIdToken:async()=>'test'}}}
 export const onAuthStateChanged=(a,f)=>{const email=sessionStorage.getItem('email'); if(email)signInWithEmailAndPassword(a,email).then(r=>f(r.user));else f(null)}
 `;
 const database = `
@@ -47,6 +47,7 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
     });
     const admin = await ctx.newPage(),
       guest = await ctx.newPage(),
+      otherDevice = await (await browser.newContext({ serviceWorkers: "block" })).newPage(),
       errors = [],
       bad = [],
       writes = [];
@@ -73,7 +74,7 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
       ],
       name: "Stiven",
     };
-    for (const p of [admin, guest]) {
+    for (const p of [admin, guest, otherDevice]) {
       p.setDefaultTimeout(12000);
       p.on("pageerror", (e) => {
         errors.push(e.message);
@@ -187,6 +188,40 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
     assert.equal(await guide.locator('a[href$=".zip"]').count(), 0);
     assert.ok(await guest.locator("#installFromPhone").isHidden());
     await btn(guest, "Cerrar instrucciones").click();
+    await guest.goto(app);
+    const loginAttempt = async (email, password) => {
+      await guest.fill("#identifier", email);
+      await guest.fill("#password", password);
+      await guest.click("#accessSubmit");
+    };
+    await loginAttempt(guestEmail, "network");
+    await guest.getByText(/No se pudo conectar/).waitFor();
+    await loginAttempt("not-invited@example.test", "wrong");
+    await guest.getByText(/Intentos restantes: 2/).waitFor();
+    await loginAttempt(guestEmail, "wrong");
+    await guest.getByText(/Intentos restantes: 1/).waitFor();
+    await guest.reload();
+    await loginAttempt(guestEmail, "wrong");
+    await guest.getByText(/Acceso temporalmente bloqueado/).waitFor();
+    assert.ok(await guest.locator("#accessSubmit").isDisabled());
+    assert.ok(await guest.locator("#identifier").isDisabled());
+    assert.ok(await guest.locator("#password").isDisabled());
+    await admin.goto(app);
+    await admin.getByText(/Acceso temporalmente bloqueado/).waitFor();
+    assert.ok(await admin.locator("#accessSubmit").isDisabled());
+    await otherDevice.goto(app);
+    await otherDevice.locator("#accessSubmit:enabled").waitFor();
+    assert.ok(await otherDevice.locator("#identifier").isEnabled());
+    await guest.reload();
+    await guest.getByText(/Acceso temporalmente bloqueado/).waitFor();
+    assert.ok(await guest.locator("#accessSubmit").isDisabled());
+    await guest.evaluate(() => {
+      const key = "sf-login-attempts-v1";
+      const state = JSON.parse(localStorage.getItem(key));
+      state.blockedUntil = Date.now() - 1;
+      localStorage.setItem(key, JSON.stringify(state));
+    });
+    await guest.getByText(/Ya puedes volver a iniciar sesión/).waitFor();
     await login(guest, guestEmail);
     await guest.waitForSelector(".sf-member .sf-home");
     await guest.locator("#sfMore").click();

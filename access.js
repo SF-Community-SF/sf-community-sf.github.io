@@ -32,6 +32,79 @@ let opened = false;
 let openedUid = null;
 let stopTasks = () => {};
 let sync = null;
+const loginAttemptsKey = "sf-login-attempts-v1";
+const loginLimit = 3;
+const loginCooldown = 15 * 60 * 1000;
+const emptyAttempts = () => ({ failures: 0, lastFailure: 0, blockedUntil: 0 });
+let attempts = emptyAttempts();
+let persistentAttempts = true;
+let authReady = false;
+const lockedPrefix = "Acceso temporalmente bloqueado.";
+function getAttempts() {
+  if (persistentAttempts) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(loginAttemptsKey) || "null");
+      attempts =
+        saved && Number.isInteger(saved.failures) &&
+        saved.failures >= 0 && saved.failures <= loginLimit &&
+        Number.isFinite(saved.lastFailure) &&
+        Number.isFinite(saved.blockedUntil)
+          ? saved : emptyAttempts();
+    } catch {
+      persistentAttempts = false;
+    }
+  }
+  const now = Date.now();
+  if ((attempts.failures || attempts.blockedUntil) &&
+      attempts.blockedUntil <= now &&
+      (attempts.blockedUntil || now - attempts.lastFailure >= loginCooldown)) {
+    writeAttempts(emptyAttempts());
+  }
+  return attempts;
+}
+function writeAttempts(next) {
+  attempts = next;
+  if (!persistentAttempts) return;
+  try {
+    if (next.failures || next.blockedUntil)
+      localStorage.setItem(loginAttemptsKey, JSON.stringify(next));
+    else localStorage.removeItem(loginAttemptsKey);
+  } catch {
+    persistentAttempts = false;
+  }
+}
+function recordLoginFailure(providerBlocked = false) {
+  const state = getAttempts();
+  const now = Date.now();
+  if (state.blockedUntil > now) return;
+  const failures = providerBlocked ? loginLimit : Math.min(loginLimit, state.failures + 1);
+  writeAttempts({
+    failures,
+    lastFailure: now,
+    blockedUntil: failures >= loginLimit ? now + loginCooldown : 0,
+  });
+}
+function refreshLoginGuard() {
+  if (opened) return false;
+  const remaining = getAttempts().blockedUntil - Date.now();
+  const locked = mode === "login" && remaining > 0;
+  el("identifier").disabled = locked;
+  el("password").disabled = mode === "reset" || locked;
+  el("togglePassword").disabled = locked;
+  el("accessSubmit").disabled = !authReady || busy || locked;
+  if (locked) {
+    const minutes = Math.ceil(remaining / 60000);
+    const text = lockedPrefix + " Demasiados intentos fallidos. Vuelve a intentar en " + minutes + " min.";
+    if (notice.textContent !== text) notice.textContent = text;
+  } else if (notice.textContent.startsWith(lockedPrefix)) {
+    notice.textContent = "Ya puedes volver a iniciar sesión.";
+  }
+  return locked;
+}
+window.addEventListener("storage", (event) => {
+  if (event.key === loginAttemptsKey || event.key === null) refreshLoginGuard();
+});
+setInterval(refreshLoginGuard, 1000);
 function showSync(state, cached) {
   const messages = {
     saving: "Guardando…",
@@ -108,12 +181,13 @@ function screen(next) {
       ? "Enviar enlace"
       : "Crear cuenta";
   el("accessHint").textContent = login
-    ? "Usa tu correo completo o la parte de tu Gmail anterior a la arroba. La sesión seguirá iniciada en este navegador hasta que pulses Salir."
+    ? "Usa tu correo completo o la parte de tu Gmail anterior a la arroba. Por seguridad, 3 intentos fallidos bloquearán el acceso desde este navegador durante 15 minutos. La sesión seguirá iniciada hasta que pulses Salir."
     : recovery
       ? "Te enviaremos un enlace para elegir otra contraseña."
       : "Tu usuario será la parte de tu Gmail que aparece antes de la arroba. Elige una contraseña de al menos 8 caracteres para SF Community.";
   for (const button of document.querySelectorAll("[data-access]"))
     button.hidden = button.dataset.access === mode;
+  refreshLoginGuard();
 }
 
 async function request(user, method, data, shared = false, etag) {
@@ -318,9 +392,10 @@ function friendly(error) {
 
 form.onsubmit = async (event) => {
   event.preventDefault();
-  if (busy) return;
+  if (busy || !authReady || refreshLoginGuard()) return;
   busy = true;
   el("accessSubmit").disabled = true;
+  let checkingCredentials = false;
   const input = el("identifier").value.trim().toLowerCase();
   const identifier = input;
   const email =
@@ -349,8 +424,11 @@ form.onsubmit = async (event) => {
       notice.textContent =
         "Abre el enlace de verificación en tu correo. Después entra con tu usuario y contraseña.";
     } else {
+      checkingCredentials = true;
       if (!(await invited(email))) throw new Error("access-denied");
       const { user } = await signInWithEmailAndPassword(auth, email, password);
+      checkingCredentials = false;
+      writeAttempts(emptyAttempts());
       if (!user.emailVerified) {
         await sendEmailVerification(user);
         await signOut(auth);
@@ -362,11 +440,22 @@ form.onsubmit = async (event) => {
     }
   } catch (error) {
     if (!opened && auth.currentUser) await signOut(auth).catch(() => {});
+    const denied = checkingCredentials && (
+      error.message === "access-denied" ||
+      ["auth/invalid-credential", "auth/invalid-login-credentials",
+       "auth/wrong-password", "auth/user-not-found", "auth/invalid-email",
+       "auth/user-disabled", "auth/too-many-requests"].includes(error.code)
+    );
+    if (denied) recordLoginFailure(error.code === "auth/too-many-requests");
     notice.textContent = friendly(error);
+    if (denied && getAttempts().blockedUntil <= Date.now()) {
+      const remaining = loginLimit - getAttempts().failures;
+      notice.textContent += " Intentos restantes: " + remaining + ".";
+    }
   } finally {
     busy = false;
-    el("accessSubmit").disabled = false;
     el("password").value = "";
+    refreshLoginGuard();
   }
 };
 
@@ -388,6 +477,7 @@ try {
       location.replace("./");
       return;
     }
+    authReady = true;
     if (busy || opened) return;
     if (notice.textContent === "Conectando con Firebase…")
       notice.textContent = "";
@@ -419,7 +509,7 @@ try {
         busy = false;
       }
     }
-    el("accessSubmit").disabled = false;
+    refreshLoginGuard();
   });
 } catch {
   notice.textContent =

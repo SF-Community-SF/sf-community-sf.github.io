@@ -251,6 +251,12 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
     await guest.getByRole("heading", { name: "Tareas", exact: true }).waitFor();
     await guest.locator('#nav [data-page="home"]').click();
     await login(admin, ownerEmail);
+    await admin.locator(".sf-console-welcome").waitFor();
+    assert.equal(await admin.locator(".sf-console-policy").count(), 1);
+    await admin.setViewportSize({ width: 390, height: 844 });
+    await fits(admin, ".sf-console-welcome");
+    await fits(admin, ".sf-console-actions");
+    await admin.setViewportSize({ width: 1280, height: 800 });
     const pct = admin.locator('[data-sf-project="1"] .sf-project-pct');
     assert.equal(await pct.innerText(), "100%");
     await btn(admin, "Asignar tareas").click();

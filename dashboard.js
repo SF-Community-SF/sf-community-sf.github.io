@@ -322,6 +322,7 @@ window.startWorkspace = function (
         (x) =>
           '<button class="sf-project-row" type="button" data-sf-project="' +
           esc(x.p.id) +
+          '" data-progress-state="' + (x.complete ? "done" : x.known ? "active" : "unknown") +
           '"><span class="sf-project-mark" aria-hidden="true">▱</span><span class="sf-project-info"><b>' +
           esc(x.p.name) +
           "</b><small>" +
@@ -373,9 +374,9 @@ window.startWorkspace = function (
       })
       .join("");
     return (
-      '<div class="sf-home"><section class="sf-welcome"><div><span class="sf-eyebrow">SF COMMUNITY / CENTRO DE CONTROL</span><h1>Hola, ' +
+      '<div class="sf-home"><section class="sf-welcome sf-console-welcome"><div class="sf-console-heading"><div class="sf-console-kicker"><span class="sf-eyebrow">SF COMMUNITY / CENTRO DE CONTROL</span><span class="sf-console-badge">ADMINISTRACIÓN</span></div><h1>Hola, ' +
       esc(db.name) +
-      "</h1><p>" +
+      '</h1><p class="sf-console-date">' +
       esc(
         now.toLocaleDateString("es-PE", {
           timeZone: "America/Lima",
@@ -385,10 +386,10 @@ window.startWorkspace = function (
           year: "numeric",
         }),
       ) +
-      '</p><p><strong>Aviso de uso responsable:</strong> SF Community es una plataforma exclusiva para trabajadores y miembros autorizados que manejan información sensible. Cada usuario es responsable del uso de sus permisos. Cualquier intento de divulgar información confidencial sin autorización dará lugar a la revocación inmediata del acceso y podrá conllevar sanciones o restricciones adicionales según las normas internas. Usa la plataforma correctamente y cumple con tus tareas.</p><div class="sf-quick">' +
+      '</p></div><div class="sf-hero-logo"><img src="assets/sf-logo.webp" alt="" width="100" height="100"><span>SF / CONTROL</span></div><aside class="sf-console-policy"><span class="sf-policy-icon" aria-hidden="true">!</span><div><strong>Aviso de uso responsable</strong><p> SF Community es una plataforma exclusiva para trabajadores y miembros autorizados que manejan información sensible. Cada usuario es responsable del uso de sus permisos. Cualquier intento de divulgar información confidencial sin autorización dará lugar a la revocación inmediata del acceso y podrá conllevar sanciones o restricciones adicionales según las normas internas. Usa la plataforma correctamente y cumple con tus tareas.</p></div></aside><div class="sf-quick sf-console-actions">' +
       add("projects", "＋ Proyecto") +
       add("tasks", "＋ Tarea") +
-      '<button class="primary" data-biz-action="new" data-biz-value="">＋ Empresa</button></div></div><div class="sf-hero-logo"><img src="assets/sf-logo.webp" alt="" width="100" height="100"></div></section><div class="sf-metrics">' +
+      '<button class="primary" data-biz-action="new" data-biz-value="">＋ Empresa</button></div></section><div class="sf-metrics">' +
       metric(
         "Proyectos activos",
         projects.length - finished,

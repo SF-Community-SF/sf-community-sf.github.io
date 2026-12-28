@@ -548,7 +548,7 @@ window.startWorkspace = function (
     const q = $("search").value.trim().toLowerCase();
     const title = sources
       ? head(
-          "Privacidad",
+          "Doxeo",
           "Revisa tu huella digital y protege tu información personal.",
         )
       : head(

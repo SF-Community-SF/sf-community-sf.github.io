@@ -395,8 +395,8 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
         .isVisible(),
     );
     assert.equal(await adminMenu.getByText(/Mis enlaces|GitHub/).count(), 0);
-    await adminMenu.getByRole("button", { name: "Privacidad", exact: true }).click();
-    await admin.getByRole("heading", { name: "Privacidad", exact: true }).waitFor();
+    await adminMenu.getByRole("button", { name: "Doxeo", exact: true }).click();
+    await admin.getByRole("heading", { name: "Doxeo", exact: true }).waitFor();
     await admin.locator('#nav [data-view="projects"]').click();
     await admin
       .locator("summary")
@@ -529,7 +529,7 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
     assert.equal(await admin.evaluate(() => window.events.length), 2);
     await admin.locator("[data-view=privacy]").click();
     await admin
-      .getByRole("heading", { name: "Privacidad", exact: true })
+      .getByRole("heading", { name: "Doxeo", exact: true })
       .waitFor();
     await admin.locator("#projectExpand").click();
     await admin.locator('[data-project-open="90001"]').click();

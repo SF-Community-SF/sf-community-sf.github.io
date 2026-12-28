@@ -1,14 +1,14 @@
 :root {
-  --sf-accent: #8be6f0;
-  --sf-sheet: #142c3e;
+  --sf-accent: #ebae90;
+  --sf-sheet: #27201e;
   --sf-line: #ffffff26;
-  --sf-muted: #b6cdd7;
+  --sf-muted: #ddb9b0;
 }
 
 #sfMore { display: none; }
 .task-toggle-target { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .install-access, .install-side, .sheet-close {
-  color: #dceff5;
+  color: #f5e1dc;
   background: transparent;
   border: 1px solid var(--sf-line);
   border-radius: 12px;
@@ -39,13 +39,13 @@
   padding: 22px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  color: #effaff;
+  color: #fef3f0;
   background: var(--sf-sheet);
-  border: 1px solid #638091;
+  border: 1px solid #db4b2a;
   border-radius: 20px;
-  box-shadow: 0 18px 70px #06111ccc;
+  box-shadow: 0 18px 70px #100d0ccc;
 }
-.utility-sheet::backdrop { background: #030d17ad; }
+.utility-sheet::backdrop { background: #0d0a09ad; }
 .sheet-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .sheet-header h2 { flex: 1; margin: 0; font-size: 21px; letter-spacing: -.02em; }
 .sheet-header img { border-radius: 12px; object-fit: contain; }
@@ -63,7 +63,7 @@
   border-radius: 11px;
   border: 1px solid var(--sf-line);
   background: #ffffff08;
-  color: #edf9ff;
+  color: #fef1ee;
   text-align: start;
   font-size: 14px;
   overflow-wrap: anywhere;
@@ -110,11 +110,11 @@
     height: auto;
     padding: 6px max(8px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
     overflow: visible;
-    background: #102638;
+    background: #221c1a;
     border: 0;
-    border-top: 1px solid #8bdae03b;
+    border-top: 1px solid #f19e743b;
     border-radius: 16px 16px 0 0;
-    box-shadow: 0 -4px 22px #06152744;
+    box-shadow: 0 -4px 22px #16111044;
     backdrop-filter: none;
   }
   .sf-handset-controls .shell .side > :not(#nav):not(#sfMore) { display: none; }
@@ -141,14 +141,14 @@
     border: 0;
     border-radius: 10px;
     background: transparent;
-    color: #c7dce4;
+    color: #e7cac4;
     font: inherit;
   }
   .sf-handset-controls .shell .side #nav > button.active,
   .sf-handset-controls .shell .side #sfMore[aria-expanded=true],
   .sf-handset-controls .shell .side:has(.nav button.active):not(:has(#nav > :is([data-view=home],[data-view=projects],[data-view=tasks],[data-page=home],[data-page=projects],[data-page=work]).active)) #sfMore {
-    background: #1b4053;
-    color: #a5f3f8;
+    background: #342b29;
+    color: #f3c2aa;
   }
   .sf-handset-controls .shell .side #nav > button b, .sf-handset-controls #sfMore b {
     display: block; flex: none; font-size: 12px; line-height: 1.25; font-weight: 650; white-space: nowrap;
@@ -217,17 +217,17 @@
 }
 
 @media (forced-colors: none) and (pointer: fine) {
-  * { scrollbar-width: thin; scrollbar-color: #62b5ce #132b40; }
-  .side { scrollbar-color: #72c5dc transparent; }
+  * { scrollbar-width: thin; scrollbar-color: #ed7155 #27201f; }
+  .side { scrollbar-color: #f1866e transparent; }
   @supports selector(::-webkit-scrollbar) {
     *, .side { scrollbar-width: auto; scrollbar-color: auto; }
   }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   .side::-webkit-scrollbar { width: 8px; }
-  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: #132b40; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: #27201f; }
   .side::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #62b5ce; border-radius: 12px; border: 2px solid transparent; background-clip: padding-box; }
-  .side::-webkit-scrollbar-thumb { background-color: #72c5dc; }
-  ::-webkit-scrollbar-thumb:hover, .side::-webkit-scrollbar-thumb:hover { background-color: #94e5f1; }
+  ::-webkit-scrollbar-thumb { background: #ed7155; border-radius: 12px; border: 2px solid transparent; background-clip: padding-box; }
+  .side::-webkit-scrollbar-thumb { background-color: #f1866e; }
+  ::-webkit-scrollbar-thumb:hover, .side::-webkit-scrollbar-thumb:hover { background-color: #edb498; }
   ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 }

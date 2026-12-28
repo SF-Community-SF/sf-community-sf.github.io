@@ -6,10 +6,10 @@ body {
   font:
     14px system-ui,
     sans-serif;
-  color: #eaf7ff;
+  color: #fdefec;
   background:
-    radial-gradient(ellipse at 15% 5%, #146b83, transparent 45%),
-    radial-gradient(ellipse at 90% 90%, #157b88, transparent 50%), #101e32;
+    radial-gradient(ellipse at 15% 5%, #643227, transparent 45%),
+    radial-gradient(ellipse at 90% 90%, #683e29, transparent 50%), #1f1a18;
   min-height: 100vh;
 }
 button,
@@ -35,7 +35,7 @@ a {
 .glass {
   background: #ffffff12;
   border: 1px solid #ffffff26;
-  box-shadow: 0 8px 35px #00152330;
+  box-shadow: 0 8px 35px #110d0c30;
   backdrop-filter: blur(18px);
   border-radius: 18px;
 }
@@ -60,13 +60,13 @@ a {
 }
 .brand small {
   display: block;
-  color: #9ac6d6;
+  color: #daa396;
   font-weight: 400;
 }
 .label {
   font-size: 10px;
   letter-spacing: 1.6px;
-  color: #9cbaca;
+  color: #eb8e7a;
   padding: 15px 10px 8px;
 }
 .nav {
@@ -78,7 +78,7 @@ a {
 .nav a {
   border: 0;
   background: transparent;
-  color: #c6dce8;
+  color: #eacbc4;
   text-align: left;
   padding: 12px;
   border-radius: 10px;
@@ -89,7 +89,7 @@ a {
 .nav button.active,
 .nav button:hover,
 .nav a:hover {
-  background: #4dc8f03b;
+  background: #f676593b;
   color: white;
 }
 .nav span {
@@ -99,7 +99,7 @@ a {
 .bottom {
   margin-top: auto;
   padding: 12px;
-  color: #9cbaca;
+  color: #eb8e7a;
   font-size: 12px;
 }
 .main {
@@ -115,14 +115,14 @@ a {
 .search {
   flex: 1;
   min-width: 0;
-  background: #07192b44;
+  background: #18131244;
   border: 1px solid #ffffff20;
   border-radius: 10px;
   color: white;
   padding: 11px 14px;
 }
 .search::placeholder {
-  color: #a4bdcc;
+  color: #d3a79d;
 }
 .avatar {
   width: 34px;
@@ -150,7 +150,7 @@ h2 {
   margin: 0 0 15px;
 }
 p {
-  color: #b8d1de;
+  color: #e2bdb4;
   margin: 6px 0;
 }
 .primary,
@@ -159,13 +159,13 @@ p {
   border-radius: 10px;
   padding: 10px 14px;
   font-weight: 650;
-  background: #14283c;
+  background: #261f1e;
   color: white;
   white-space: nowrap;
 }
 .primary {
-  background: #73d4f4;
-  color: #10293a;
+  background: #f7876e;
+  color: #231d1b;
 }
 .grid {
   display: grid;
@@ -173,14 +173,14 @@ p {
   gap: 13px;
 }
 .tile {
-  background: #dceef5;
-  color: #18384c;
+  background: #f5e1dc;
+  color: #2f2725;
   padding: 16px;
   border-radius: 14px;
   min-width: 0;
 }
 .tile p {
-  color: #547485;
+  color: #815147;
   font-size: 12px;
 }
 .num {
@@ -189,7 +189,7 @@ p {
   letter-spacing: -1px;
 }
 .tile small {
-  color: #47798a;
+  color: #7f4d41;
 }
 .charts {
   display: grid;
@@ -200,8 +200,8 @@ p {
 .chart {
   padding: 20px;
   min-height: 220px;
-  background: #dceef5;
-  color: #18384c;
+  background: #f5e1dc;
+  color: #2f2725;
   border-radius: 14px;
 }
 .bars {
@@ -210,11 +210,11 @@ p {
   align-items: end;
   justify-content: space-around;
   gap: 8px;
-  border-bottom: 1px solid #a9c7d4;
+  border-bottom: 1px solid #d9ada4;
 }
 .bar {
   width: 14%;
-  background: linear-gradient(#51b7d7, #9bd7e9);
+  background: linear-gradient(#ef694b, #e8aa9c);
   border-radius: 5px 5px 0 0;
   min-height: 3px;
 }
@@ -225,7 +225,7 @@ p {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: conic-gradient(#38aace var(--progress), #b8d4df 0);
+  background: conic-gradient(#eb4f2c var(--progress), #e2bdb5 0);
 }
 .ring b {
   width: 100px;
@@ -233,7 +233,7 @@ p {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #dceef5;
+  background: #f5e1dc;
   font-size: 26px;
 }
 .list {
@@ -259,19 +259,19 @@ p {
   border-radius: 9px;
 }
 .item small {
-  color: #a9c6d5;
+  color: #daaea4;
 }
 .tag {
   font-size: 11px;
   border-radius: 20px;
   padding: 5px 9px;
-  background: #8be0f128;
-  color: #bcf2ff;
+  background: #eca19028;
+  color: #facbc1;
 }
 .empty {
   padding: 24px;
   text-align: center;
-  color: #a8c8d7;
+  color: #dbaea4;
 }
 .del {
   border: 0;
@@ -283,22 +283,22 @@ p {
   display: none !important;
 }
 dialog {
-  background: #18334a;
+  background: #2e2624;
   color: white;
-  border: 1px solid #547b90;
+  border: 1px solid #d54221;
   border-radius: 18px;
   width: min(440px, 90vw);
   padding: 24px;
 }
 dialog::backdrop {
-  background: #07111cb0;
+  background: #110d0db0;
 }
 dialog input,
 dialog select {
   width: 100%;
   padding: 12px;
-  border: 1px solid #587e92;
-  background: #102538;
+  border: 1px solid #da4422;
+  background: #221c1a;
   color: white;
   border-radius: 8px;
   margin: 8px 0 15px;
@@ -315,7 +315,7 @@ dialog form {
   display: none;
 }
 .check {
-  accent-color: #4ec4df;
+  accent-color: #f16c4e;
   width: 18px;
   height: 18px;
 }
@@ -377,7 +377,7 @@ dialog form {
     right: 7px;
     height: auto;
     padding: 5px;
-    background: #173b50;
+    background: #312826;
   }
   .side .brand,
   .side .nav.external {
@@ -431,9 +431,9 @@ dialog form {
   align-items: center;
 }
 .airow select {
-  background: #183b50;
+  background: #312826;
   color: white;
-  border: 1px solid #7298aa;
+  border: 1px solid #e3674b;
   padding: 10px;
   border-radius: 9px;
 }
@@ -449,7 +449,7 @@ dialog form {
   width: 100%;
   min-height: 100px;
   resize: vertical;
-  background: #091e3066;
+  background: #1b161566;
   color: white;
   border: 1px solid #ffffff26;
   border-radius: 12px;
@@ -458,7 +458,7 @@ dialog form {
   margin: 15px 0 10px;
 }
 .aibox textarea::placeholder {
-  color: #a9c6d5;
+  color: #daaea4;
 }
 .aibox a {
   display: inline-block;
@@ -473,7 +473,7 @@ dialog form {
   border: 1px solid #ffffff30;
   border-radius: 20px;
   background: transparent;
-  color: #d8f3ff;
+  color: #fce1db;
 }
 .aihistory {
   white-space: pre-wrap;
@@ -481,7 +481,7 @@ dialog form {
 }
 .nexora-card-button {
   background: #ffffff12;
-  color: #d8eff8;
+  color: #f7dfd9;
   border: 1px solid #ffffff26;
   border-radius: 9px;
   padding: 6px 11px;
@@ -500,7 +500,7 @@ dialog form {
   border-color: #ffffff45;
 }
 .nexora-card-button:focus-visible {
-  outline: 2px solid #73d4f4;
+  outline: 2px solid #f7876e;
   outline-offset: 2px;
 }
 .project-only {
@@ -524,7 +524,7 @@ dialog form {
 }
 .project-chevron {
   font-size: 22px;
-  color: #a5d5e5;
+  color: #e5b0a5;
   transition: transform 0.2s;
 }
 .project-only[open] .project-chevron {
@@ -542,12 +542,12 @@ dialog form {
 .progress-track {
   height: 9px;
   border-radius: 20px;
-  background: #081e3055;
+  background: #1b151455;
   overflow: hidden;
 }
 .progress-track div {
   height: 100%;
-  background: #73d4f4;
+  background: #f7876e;
   border-radius: 20px;
 }
 .project-detail h2 {
@@ -638,7 +638,7 @@ dialog form {
     bottom: 100%;
     left: 5px;
     right: 5px;
-    background: #183b50;
+    background: #312826;
     border: 1px solid #ffffff30;
     border-radius: 12px;
     padding: 8px;
@@ -693,7 +693,7 @@ dialog form {
   line-height: 1.4;
   padding: 9px 8px;
   border-radius: 7px;
-  color: #bdd5e0;
+  color: #e4c1b9;
 }
 .nav .project-subnav button:hover {
   background: #ffffff12;
@@ -703,7 +703,7 @@ dialog form {
   width: 6px;
   height: 6px;
   flex: 0 0 6px;
-  background: #82c5da;
+  background: #f18b74;
   border-radius: 50%;
   opacity: 0.85;
 }
@@ -714,7 +714,7 @@ dialog form {
 }
 .project-trigger:focus-visible,
 .project-subnav button:focus-visible {
-  outline: 2px solid #73d4f4;
+  outline: 2px solid #f7876e;
   outline-offset: -2px;
 }
 @media (max-width: 850px) {
@@ -767,14 +767,14 @@ dialog form {
   align-items: center;
   gap: 20px;
   padding: clamp(18px, 3vw, 32px);
-  border: 1px solid #86dfff35;
+  border: 1px solid #f6a28f35;
   border-radius: 20px;
-  background: linear-gradient(120deg, #0b2136dc, #123d50a0 70%, #0c2537d0);
+  background: linear-gradient(120deg, #1f1917dc, #2f2624a0 70%, #201a18d0);
   overflow: hidden;
 }
 .sf-eyebrow {
   display: block;
-  color: #8bdcf0;
+  color: #eba090;
   font-size: 10px;
   letter-spacing: 2px;
   font-weight: 750;
@@ -799,7 +799,7 @@ dialog form {
   width: clamp(64px, 10vw, 100px);
   height: auto;
   border-radius: 24px;
-  box-shadow: 0 0 35px #5ccff333;
+  box-shadow: 0 0 35px #f7846a33;
   animation: sf-logo-float 5s ease-in-out infinite;
 }
 @keyframes sf-logo-float {
@@ -815,8 +815,8 @@ dialog form {
 .sf-metric,
 .sf-panel,
 .sf-shortcuts {
-  background: #102639b8;
-  border: 1px solid #b5e4f124;
+  background: #231c1bb8;
+  border: 1px solid #efc1b724;
   border-radius: 16px;
   padding: 17px;
   min-width: 0;
@@ -827,8 +827,8 @@ dialog form {
   width: 32px;
   height: 32px;
   border-radius: 10px;
-  background: #73d4f424;
-  color: #8fe5fa;
+  background: #f7876e24;
+  color: #f3a796;
   font-size: 20px;
 }
 .sf-metric p {
@@ -846,7 +846,7 @@ dialog form {
 .sf-event small,
 .sf-day small {
   display: block;
-  color: #a9c6d5;
+  color: #daaea4;
   font-size: 11px;
   margin-top: 5px;
 }
@@ -883,7 +883,7 @@ dialog form {
   gap: 10px;
   width: 100%;
   text-align: left;
-  color: #eaf7ff;
+  color: #fdefec;
   background: transparent;
   border: 0;
   border-bottom: 1px solid #ffffff14;
@@ -899,8 +899,8 @@ dialog form {
   flex: 0 0 34px;
   height: 34px;
   border-radius: 9px;
-  background: #73d4f41a;
-  color: #8fe5fa;
+  background: #f7876e1a;
+  color: #f3a796;
   font-size: 21px;
 }
 .sf-project-info {
@@ -914,7 +914,7 @@ dialog form {
 .sf-project-pct {
   font-size: 12px;
   font-weight: 700;
-  color: #8fe5fa;
+  color: #f3a796;
 }
 .sf-track {
   display: block;
@@ -927,7 +927,7 @@ dialog form {
 .sf-track > span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #49a8d9, #7ee4db);
+  background: linear-gradient(90deg, #ef6445, #f39d72);
   border-radius: 10px;
 }
 .sf-task-row {
@@ -965,7 +965,7 @@ dialog form {
   flex-direction: column;
   text-align: center;
   font-size: 11px;
-  color: #cdebf5;
+  color: #f4d5ce;
 }
 .sf-bar-slot {
   flex: 1;
@@ -978,7 +978,7 @@ dialog form {
 }
 .sf-bar-slot > span {
   width: 100%;
-  background: linear-gradient(0deg, #348db7, #83e5e8);
+  background: linear-gradient(0deg, #e63d17, #f49d71);
   border-radius: 5px 5px 0 0;
   transition: height 0.3s;
 }
@@ -993,7 +993,7 @@ dialog form {
   height: 7px;
   margin-top: 5px;
   border-radius: 50%;
-  background: #8fe5fa;
+  background: #f3a796;
 }
 .sf-event > div {
   min-width: 0;
@@ -1006,24 +1006,24 @@ dialog form {
 .sf-empty {
   font-size: 13px;
   padding: 18px 0;
-  color: #a9c6d5;
+  color: #daaea4;
 }
 .sf-finance {
   min-width: 0;
 }
 .sf-finance .nx-section {
   margin: 0;
-  background: #102639b8;
+  background: #231c1bb8;
   border-radius: 16px;
 }
 .sf-finance .tile {
   background: #ffffff0b;
-  color: #eaf7ff;
+  color: #fdefec;
   border: 1px solid #ffffff17;
 }
 .sf-finance .tile p,
 .sf-finance .tile small {
-  color: #a9c6d5;
+  color: #daaea4;
 }
 .sf-finance .tile .num {
   font-size: clamp(17px, 2.1vw, 27px);
@@ -1032,7 +1032,7 @@ dialog form {
   margin-bottom: 12px;
 }
 .sf-home button:focus-visible {
-  outline: 2px solid #8fe5fa;
+  outline: 2px solid #f3a796;
   outline-offset: 2px;
 }
 @media (max-width: 1050px) {
@@ -1085,7 +1085,7 @@ dialog form {
     position: absolute;
     bottom: 100%;
     right: 0;
-    background: #173b50;
+    background: #312826;
     border: 1px solid #ffffff26;
     border-radius: 9px;
     padding: 3px 10px;
@@ -1132,10 +1132,10 @@ dialog form {
 .access-card {
   width: min(100%, 410px);
   padding: 32px;
-  background: #152b3e;
-  border: 1px solid #426178;
+  background: #27201f;
+  border: 1px solid #70453b;
   border-radius: 20px;
-  box-shadow: 0 18px 60px #07152466;
+  box-shadow: 0 18px 60px #15101066;
 }
 .access-card img {
   border-radius: 14px;
@@ -1143,7 +1143,7 @@ dialog form {
 }
 .access-card .community {
   margin: 15px 0 5px;
-  color: #83daed;
+  color: #e99987;
   font-weight: 700;
 }
 .access-card form {
@@ -1158,8 +1158,8 @@ dialog form {
 .access-card input {
   width: 100%;
   padding: 12px;
-  background: #102335;
-  border: 1px solid #7192a6;
+  background: #211b19;
+  border: 1px solid #e26447;
   border-radius: 9px;
   color: white;
 }
@@ -1171,12 +1171,12 @@ dialog form {
 .password-field {
   display: flex;
   align-items: stretch;
-  border: 1px solid #7192a6;
-  background: #102335;
+  border: 1px solid #e26447;
+  background: #211b19;
   border-radius: 9px;
 }
 .password-field:focus-within {
-  outline: 2px solid #83daed;
+  outline: 2px solid #e99987;
   outline-offset: 1px;
 }
 .password-field #password {
@@ -1197,15 +1197,15 @@ dialog form {
   border: 0;
   border-radius: 0 8px 8px 0;
   background: transparent;
-  color: #95dff3;
+  color: #eea99a;
 }
 #togglePassword:hover,
 #togglePassword:focus-visible {
-  background: #203c50;
+  background: #342c2a;
   color: white;
 }
 #togglePassword:focus-visible {
-  outline: 2px solid #83daed;
+  outline: 2px solid #e99987;
   outline-offset: -3px;
 }
 #password[type="password"] + #togglePassword .slash {
@@ -1223,7 +1223,7 @@ dialog form {
   left: 12px;
   right: 12px;
   z-index: 20;
-  background: #122639;
+  background: #231d1c;
   color: white;
   padding: 12px;
   border-radius: 8px;
@@ -1240,15 +1240,15 @@ dialog form {
   padding: 5px 9px;
   border: 1px solid #ffffff20;
   border-radius: 12px;
-  background: #10253880;
-  color: #eefaff;
+  background: #221c1a80;
+  color: #fef2ef;
   text-align: left;
 }
 .profile-button:hover {
   background: #ffffff20;
 }
 .profile-button:focus-visible {
-  outline: 2px solid #73d4f4;
+  outline: 2px solid #f7876e;
   outline-offset: 2px;
 }
 .profile-button .avatar {
@@ -1264,7 +1264,7 @@ dialog form {
 }
 .profile-button small {
   display: block;
-  color: #a9c6d5;
+  color: #daaea4;
   font-size: 10px;
 }
 .profile-button .profile-text {
@@ -1283,7 +1283,7 @@ dialog form {
   height: 104px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid #73d4f4;
+  border: 3px solid #f7876e;
 }
 .profile-preview input {
   margin: 0;
@@ -1336,7 +1336,7 @@ dialog form {
   flex-wrap: wrap;
   margin: 16px 0 14px;
   padding: 6px;
-  background: #07192b50;
+  background: #18131250;
   border: 1px solid #ffffff18;
   border-radius: 13px;
 }
@@ -1346,7 +1346,7 @@ dialog form {
 }
 .nx-tabs button[aria-pressed="false"] {
   background: transparent;
-  color: #c6dce8;
+  color: #eacbc4;
 }
 .nx-tabs button[aria-pressed="false"]:hover {
   background: #ffffff15;
@@ -1359,7 +1359,7 @@ dialog form {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #bdd5e0;
+  color: #e4c1b9;
   font-size: 12px;
 }
 .nx-control select {
@@ -1367,7 +1367,7 @@ dialog form {
   appearance: auto;
 }
 .nx-control select option {
-  background: #18334a;
+  background: #2e2624;
   color: #fff;
 }
 .nx-tools a:first-of-type {
@@ -1381,7 +1381,7 @@ dialog form {
   overflow-wrap: anywhere;
 }
 .nx-section {
-  background: #0d203340;
+  background: #1e191740;
   border: 1px solid #ffffff20;
   border-radius: 14px;
   padding: 16px;
@@ -1398,7 +1398,7 @@ dialog form {
 .nx-section small {
   display: block;
   overflow-wrap: anywhere;
-  color: #b8d1de;
+  color: #e2bdb4;
   margin-top: 4px;
 }
 .nx-charts {
@@ -1431,12 +1431,12 @@ dialog form {
 .nx-bar {
   width: 100%;
   border-radius: 5px 5px 0 0;
-  background: linear-gradient(#83def5, #3596bd);
+  background: linear-gradient(#ee9c8a, #e8411c);
   min-height: 2px;
 }
 .nx-chart-col small {
   font-size: 10px;
-  color: #a9c6d5;
+  color: #daaea4;
 }
 .nx-status-row {
   display: grid;
@@ -1515,7 +1515,7 @@ dialog form {
   padding: 20px;
   border: 1px solid #ffffff26;
   border-radius: 16px;
-  background: #0d203340;
+  background: #1e191740;
   min-width: 0;
 }
 .biz-company-top {
@@ -1542,8 +1542,8 @@ dialog form {
   height: 46px;
   flex: 0 0 46px;
   border-radius: 12px;
-  background: #73d4f4;
-  color: #17364a;
+  background: #f7876e;
+  color: #2e2624;
   display: grid;
   place-items: center;
   font-size: 23px;
@@ -1554,17 +1554,17 @@ dialog form {
   flex-wrap: wrap;
   gap: 14px;
   font-size: 12px;
-  color: #b8d1de;
+  color: #e2bdb4;
 }
 .biz-fin-values b {
-  color: #eaf7ff;
+  color: #fdefec;
 }
 .nx-section form .search {
   min-width: 100px;
 }
 .nx-section form select {
   color: white;
-  background: #153349;
+  background: #2c2422;
 }
 .biz-company button {
   margin-top: 6px;
@@ -1606,7 +1606,7 @@ dialog form {
 /* SF Flux: animated aurora, luminous streams and floating stars */
 body {
   isolation: isolate;
-  background: #0c182b;
+  background: #1a1514;
   position: relative;
 }
 .sf-aurora {
@@ -1615,7 +1615,7 @@ body {
   overflow: hidden;
   pointer-events: none;
   z-index: -1;
-  background: #0c182b;
+  background: #1a1514;
 }
 .sf-aurora::before,
 .sf-aurora::after,
@@ -1634,8 +1634,8 @@ body {
   top: -40vmax;
   background: radial-gradient(
     ellipse at center,
-    #27b7dca0 0%,
-    #167ba46b 28%,
+    #ef4b26a0 0%,
+    #7c3e306b 28%,
     transparent 68%
   );
   animation: sf-aurora-a 11s ease-in-out infinite alternate;
@@ -1647,8 +1647,8 @@ body {
   bottom: -36vmax;
   background: radial-gradient(
     ellipse at center,
-    #17bba490 0%,
-    #138c9d6b 30%,
+    #8c523590 0%,
+    #75452d6b 30%,
     transparent 69%
   );
   animation: sf-aurora-b 14s ease-in-out infinite alternate;
@@ -1660,8 +1660,8 @@ body {
   top: -4%;
   background: radial-gradient(
     ellipse at center,
-    #7355dd70 0%,
-    #3849ae42 32%,
+    #f1705370 0%,
+    #e03d1842 32%,
     transparent 70%
   );
   animation: sf-aurora-c 17s ease-in-out infinite alternate;
@@ -1759,8 +1759,8 @@ body {
   width: var(--size);
   height: var(--size);
   border-radius: 50%;
-  background: #a7efff;
-  box-shadow: 0 0 9px #5ae4ffb0;
+  background: #f8bbae;
+  box-shadow: 0 0 9px #fa9b6bb0;
   opacity: 0.45;
   animation: sf-float var(--duration) ease-in-out var(--delay) infinite
     alternate;
@@ -1923,7 +1923,7 @@ body {
 .sf-member-badge small {
   display: block;
   margin-top: 4px;
-  color: #b6cedd;
+  color: #e1bbb2;
 }
 .sf-member-badge {
   padding: 0 10px;
@@ -1997,8 +1997,8 @@ body {
 
 #syncBar button {
   color: inherit;
-  border: 1px solid #83bdcd;
-  background: #193f51;
+  border: 1px solid #ee8a74;
+  background: #322927;
   padding: 8px;
   border-radius: 8px;
   margin-top: 6px;

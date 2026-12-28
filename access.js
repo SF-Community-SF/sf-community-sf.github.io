@@ -32,33 +32,40 @@ let opened = false;
 let openedUid = null;
 let stopTasks = () => {};
 let sync = null;
-const loginAttemptsKey = "sf-login-attempts-v1";
+const loginAttemptsKey = "sf-login-attempts-v2";
+const legacyAttemptsKey = "sf-login-attempts-v1";
 const loginLimit = 3;
-const loginCooldown = 15 * 60 * 1000;
-const emptyAttempts = () => ({ failures: 0, lastFailure: 0, blockedUntil: 0 });
+const emptyAttempts = () => ({ failures: 0, blocked: false });
 let attempts = emptyAttempts();
 let persistentAttempts = true;
 let authReady = false;
-const lockedPrefix = "Acceso temporalmente bloqueado.";
+const lockedPrefix = "Acceso bloqueado.";
 function getAttempts() {
   if (persistentAttempts) {
     try {
-      const saved = JSON.parse(localStorage.getItem(loginAttemptsKey) || "null");
-      attempts =
-        saved && Number.isInteger(saved.failures) &&
-        saved.failures >= 0 && saved.failures <= loginLimit &&
-        Number.isFinite(saved.lastFailure) &&
-        Number.isFinite(saved.blockedUntil)
-          ? saved : emptyAttempts();
+      const raw = localStorage.getItem(loginAttemptsKey);
+      if (raw === null) {
+        // Preserve an active lock or recent failure count from the old policy.
+        // A temporary lock that had already expired is not reinstated.
+        const legacy = JSON.parse(localStorage.getItem(legacyAttemptsKey) || "null");
+        const now = Date.now();
+        const active = Number(legacy?.blockedUntil) > now;
+        const recent = !legacy?.blockedUntil &&
+          Number(legacy?.lastFailure) > now - 15 * 60 * 1000;
+        const failures = active ? loginLimit :
+          recent ? Math.min(loginLimit - 1, Math.max(0, Number(legacy?.failures) || 0)) : 0;
+        writeAttempts({ failures, blocked: active });
+      } else {
+        const saved = JSON.parse(raw);
+        attempts = saved && Number.isInteger(saved.failures) &&
+          saved.failures >= 0 && saved.failures <= loginLimit &&
+          typeof saved.blocked === "boolean"
+          ? { failures: saved.failures, blocked: saved.blocked || saved.failures >= loginLimit }
+          : emptyAttempts();
+      }
     } catch {
       persistentAttempts = false;
     }
-  }
-  const now = Date.now();
-  if ((attempts.failures || attempts.blockedUntil) &&
-      attempts.blockedUntil <= now &&
-      (attempts.blockedUntil || now - attempts.lastFailure >= loginCooldown)) {
-    writeAttempts(emptyAttempts());
   }
   return attempts;
 }
@@ -66,38 +73,29 @@ function writeAttempts(next) {
   attempts = next;
   if (!persistentAttempts) return;
   try {
-    if (next.failures || next.blockedUntil)
-      localStorage.setItem(loginAttemptsKey, JSON.stringify(next));
-    else localStorage.removeItem(loginAttemptsKey);
+    localStorage.setItem(loginAttemptsKey, JSON.stringify(next));
   } catch {
     persistentAttempts = false;
   }
 }
-function recordLoginFailure(providerBlocked = false) {
+function recordLoginFailure() {
   const state = getAttempts();
-  const now = Date.now();
-  if (state.blockedUntil > now) return;
-  const failures = providerBlocked ? loginLimit : Math.min(loginLimit, state.failures + 1);
-  writeAttempts({
-    failures,
-    lastFailure: now,
-    blockedUntil: failures >= loginLimit ? now + loginCooldown : 0,
-  });
+  if (state.blocked) return;
+  const failures = Math.min(loginLimit, state.failures + 1);
+  writeAttempts({ failures, blocked: failures >= loginLimit });
 }
 function refreshLoginGuard() {
   if (opened) return false;
-  const remaining = getAttempts().blockedUntil - Date.now();
-  const locked = mode === "login" && remaining > 0;
+  const locked = getAttempts().blocked;
   el("identifier").disabled = locked;
   el("password").disabled = mode === "reset" || locked;
   el("togglePassword").disabled = locked;
   el("accessSubmit").disabled = !authReady || busy || locked;
   if (locked) {
-    const minutes = Math.ceil(remaining / 60000);
-    const text = lockedPrefix + " Demasiados intentos fallidos. Vuelve a intentar en " + minutes + " min.";
+    const text = lockedPrefix + " Se detectaron 3 intentos fallidos de inicio de sesión. El bloqueo de este navegador no tiene vencimiento automático.";
     if (notice.textContent !== text) notice.textContent = text;
   } else if (notice.textContent.startsWith(lockedPrefix)) {
-    notice.textContent = "Ya puedes volver a iniciar sesión.";
+    notice.textContent = "";
   }
   return locked;
 }
@@ -181,7 +179,7 @@ function screen(next) {
       ? "Enviar enlace"
       : "Crear cuenta";
   el("accessHint").textContent = login
-    ? "Usa tu correo completo o la parte de tu Gmail anterior a la arroba. Por seguridad, 3 intentos fallidos bloquearán el acceso desde este navegador durante 15 minutos. La sesión seguirá iniciada hasta que pulses Salir."
+    ? "Usa tu correo completo o la parte de tu Gmail anterior a la arroba. Por seguridad, 3 intentos fallidos consecutivos bloquearán el acceso desde este navegador sin vencimiento automático. La sesión seguirá iniciada hasta que pulses Salir."
     : recovery
       ? "Te enviaremos un enlace para elegir otra contraseña."
       : "Tu usuario será la parte de tu Gmail que aparece antes de la arroba. Elige una contraseña de al menos 8 caracteres para SF Community.";
@@ -428,6 +426,7 @@ form.onsubmit = async (event) => {
       if (!(await invited(email))) throw new Error("access-denied");
       const { user } = await signInWithEmailAndPassword(auth, email, password);
       checkingCredentials = false;
+      if (getAttempts().blocked) return;
       writeAttempts(emptyAttempts());
       if (!user.emailVerified) {
         await sendEmailVerification(user);
@@ -444,11 +443,11 @@ form.onsubmit = async (event) => {
       error.message === "access-denied" ||
       ["auth/invalid-credential", "auth/invalid-login-credentials",
        "auth/wrong-password", "auth/user-not-found", "auth/invalid-email",
-       "auth/user-disabled", "auth/too-many-requests"].includes(error.code)
+       "auth/user-disabled"].includes(error.code)
     );
-    if (denied) recordLoginFailure(error.code === "auth/too-many-requests");
+    if (denied) recordLoginFailure();
     notice.textContent = friendly(error);
-    if (denied && getAttempts().blockedUntil <= Date.now()) {
+    if (denied && !getAttempts().blocked) {
       const remaining = loginLimit - getAttempts().failures;
       notice.textContent += " Intentos restantes: " + remaining + ".";
     }
@@ -479,6 +478,7 @@ try {
     }
     authReady = true;
     if (busy || opened) return;
+    if (refreshLoginGuard()) return;
     if (notice.textContent === "Conectando con Firebase…")
       notice.textContent = "";
     if (user?.emailVerified) {

@@ -202,26 +202,32 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
     await guest.getByText(/Intentos restantes: 1/).waitFor();
     await guest.reload();
     await loginAttempt(guestEmail, "wrong");
-    await guest.getByText(/Acceso temporalmente bloqueado/).waitFor();
+    await guest.getByText(/Acceso bloqueado/).waitFor();
     assert.ok(await guest.locator("#accessSubmit").isDisabled());
     assert.ok(await guest.locator("#identifier").isDisabled());
     assert.ok(await guest.locator("#password").isDisabled());
     await admin.goto(app);
-    await admin.getByText(/Acceso temporalmente bloqueado/).waitFor();
+    await admin.getByText(/Acceso bloqueado/).waitFor();
     assert.ok(await admin.locator("#accessSubmit").isDisabled());
     await otherDevice.goto(app);
     await otherDevice.locator("#accessSubmit:enabled").waitFor();
     assert.ok(await otherDevice.locator("#identifier").isEnabled());
     await guest.reload();
-    await guest.getByText(/Acceso temporalmente bloqueado/).waitFor();
+    await guest.getByText(/Acceso bloqueado/).waitFor();
     assert.ok(await guest.locator("#accessSubmit").isDisabled());
     await guest.evaluate(() => {
-      const key = "sf-login-attempts-v1";
-      const state = JSON.parse(localStorage.getItem(key));
-      state.blockedUntil = Date.now() - 1;
-      localStorage.setItem(key, JSON.stringify(state));
+      const realNow = Date.now;
+      Date.now = () => realNow() + 24 * 60 * 60 * 1000;
     });
-    await guest.getByText(/Ya puedes volver a iniciar sesión/).waitFor();
+    await guest.waitForTimeout(1200);
+    assert.ok(await guest.locator("#accessSubmit").isDisabled());
+    assert.match(await guest.locator("#notice").innerText(), /sin|no tiene vencimiento automático/);
+    assert.doesNotMatch(await guest.locator("#notice").innerText(), /minutos|Vuelve a intentar/i);
+    // Clear only the mocked browser test fixture to continue testing valid roles.
+    await guest.evaluate(() => {
+      localStorage.setItem("sf-login-attempts-v2", JSON.stringify({ failures: 0, blocked: false }));
+    });
+    await guest.locator("#accessSubmit:enabled").waitFor();
     await login(guest, guestEmail);
     await guest.waitForSelector(".sf-member .sf-home");
     await guest.locator("#sfMore").click();

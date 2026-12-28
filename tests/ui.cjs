@@ -253,9 +253,16 @@ export const update=(p,t)=>set(p,{...JSON.parse(localStorage.getItem('data'))[p.
     await login(admin, ownerEmail);
     await admin.locator(".sf-console-welcome").waitFor();
     assert.equal(await admin.locator(".sf-console-policy").count(), 1);
+    await admin.getByRole("img", { name: "Avance global: 25 por ciento" }).waitFor();
     await admin.setViewportSize({ width: 390, height: 844 });
+    await admin.reload();
+    await admin.locator(".sf-hud").waitFor();
+    assert.equal(await admin.locator("details.sf-console-policy").getAttribute("open"), null);
     await fits(admin, ".sf-console-welcome");
     await fits(admin, ".sf-console-actions");
+    await fits(admin, ".sf-hud-telemetry");
+    await admin.locator(".sf-console-policy summary").click();
+    await admin.getByText("SF Community es una plataforma exclusiva", { exact: false }).waitFor();
     await admin.setViewportSize({ width: 1280, height: 800 });
     const pct = admin.locator('[data-sf-project="1"] .sf-project-pct');
     assert.equal(await pct.innerText(), "100%");

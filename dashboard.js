@@ -374,7 +374,7 @@ window.startWorkspace = function (
       })
       .join("");
     return (
-      '<div class="sf-home"><section class="sf-welcome sf-console-welcome"><div class="sf-console-heading"><div class="sf-console-kicker"><span class="sf-eyebrow">SF COMMUNITY / CENTRO DE CONTROL</span><span class="sf-console-badge">ADMINISTRACIÓN</span></div><h1>Hola, ' +
+      '<div class="sf-home"><section class="sf-welcome sf-console-welcome sf-hud"><div class="sf-console-strip"><span><i aria-hidden="true"></i> SF / CENTRAL DE OPERACIONES</span><span class="sf-console-badge">ACCESO ADMINISTRATIVO</span></div><div class="sf-console-heading"><span class="sf-eyebrow">CONSOLA / RESUMEN OPERATIVO</span><h1>Hola, ' +
       esc(db.name) +
       '</h1><p class="sf-console-date">' +
       esc(
@@ -386,10 +386,10 @@ window.startWorkspace = function (
           year: "numeric",
         }),
       ) +
-      '</p></div><div class="sf-hero-logo"><img src="assets/sf-logo.webp" alt="" width="100" height="100"><span>SF / CONTROL</span></div><aside class="sf-console-policy"><span class="sf-policy-icon" aria-hidden="true">!</span><div><strong>Aviso de uso responsable</strong><p> SF Community es una plataforma exclusiva para trabajadores y miembros autorizados que manejan información sensible. Cada usuario es responsable del uso de sus permisos. Cualquier intento de divulgar información confidencial sin autorización dará lugar a la revocación inmediata del acceso y podrá conllevar sanciones o restricciones adicionales según las normas internas. Usa la plataforma correctamente y cumple con tus tareas.</p></div></aside><div class="sf-quick sf-console-actions">' +
+      '</p><div class="sf-hud-meta"><span><b>' + projects.length + '</b> PROYECTOS</span><span><b>' + pending.length + '</b> PENDIENTES</span></div></div><div class="sf-hud-telemetry"><img class="sf-hud-logo" src="assets/sf-logo.webp" alt="SF" width="64" height="64"><div class="sf-hud-reading"><span>AVANCE GLOBAL</span><div class="sf-hud-dial" style="--sf-score:' + pct + '%" role="img" aria-label="Avance global: ' + pct + ' por ciento"><div><strong>' + pct + '<small>%</small></strong></div></div><span>' + allDone + '/' + allCount + ' FINALIZADOS</span></div></div><details class="sf-console-policy"' + (matchMedia("(min-width: 761px)").matches ? " open" : "") + '><summary><span class="sf-policy-icon" aria-hidden="true">!</span><span><strong>Aviso de uso responsable</strong><small>Información confidencial · normas de acceso</small></span><span class="sf-policy-chevron" aria-hidden="true">⌄</span></summary><p>SF Community es una plataforma exclusiva para trabajadores y miembros autorizados que manejan información sensible. Cada usuario es responsable del uso de sus permisos. Cualquier intento de divulgar información confidencial sin autorización dará lugar a la revocación inmediata del acceso y podrá conllevar sanciones o restricciones adicionales según las normas internas. Usa la plataforma correctamente y cumple con tus tareas.</p></details><div class="sf-console-actionbar"><span class="sf-action-caption">OPERACIONES / CREAR</span><div class="sf-quick sf-console-actions">' +
       add("projects", "＋ Proyecto") +
       add("tasks", "＋ Tarea") +
-      '<button class="primary" data-biz-action="new" data-biz-value="">＋ Empresa</button></div></section><div class="sf-metrics">' +
+      '<button class="primary" data-biz-action="new" data-biz-value="">＋ Empresa</button></div></div></section><div class="sf-metrics">' +
       metric(
         "Proyectos activos",
         projects.length - finished,

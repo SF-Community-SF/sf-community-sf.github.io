@@ -833,3 +833,107 @@ dialog, dialog.utility-sheet { background:#201719; border-color:#835144; }
   ::-webkit-scrollbar-thumb, .side::-webkit-scrollbar-thumb { background-color:#e77749; }
   ::-webkit-scrollbar-thumb:hover, .side::-webkit-scrollbar-thumb:hover { background-color:#ffb080; }
 }
+
+/* Polished motion and a manually dismissible notice. Nothing auto-closes. */
+.sf-hud::after { opacity: .5; }
+.sf-metric::after { opacity: .55; }
+.sf-policy-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+}
+.sf-policy-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  flex: 1;
+  min-width: 0;
+}
+.sf-policy-title small {
+  color: #d8b88a;
+  font: 10px/1.3 var(--ops-mono);
+}
+.sf-policy-wait {
+  white-space: nowrap;
+  color: #e0bd8d;
+  font: 10px/1.3 var(--ops-mono);
+  border: 1px solid #6a5337;
+  border-radius: 3px;
+  padding: 6px 8px;
+}
+.sf-policy-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #a98955;
+  border-radius: 4px;
+  background: #392a20;
+  color: #ffe0b1;
+  min-height: 32px;
+  padding: 5px 9px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.sf-policy-close:hover { background: #533929; }
+.sf-policy-close span { font: 19px/1 var(--ops-mono); }
+.sf-policy-reopen {
+  grid-area: policy;
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+}
+.sf-policy-reopen button.secondary {
+  padding: 8px 10px;
+  color: #f5c693;
+  background: #211913;
+  border-color: #70523a;
+  font: 11px/1.4 var(--ops-mono);
+}
+.sf-policy-reopen button span {
+  color: #ffd093;
+  margin-right: 3px;
+  font-weight: 700;
+}
+@media (max-width: 760px), (max-width: 1000px) and (max-height: 540px) and (pointer: coarse) {
+  .sf-policy-header { padding: 7px; gap: 7px; flex-wrap: wrap; }
+  .sf-policy-title { display: grid; gap: 2px; }
+  .sf-policy-title strong { font-size: 10px; }
+  .sf-policy-title small { font-size: 9px; }
+  .sf-policy-wait { font-size: 9px; padding: 5px 6px; }
+  .sf-policy-close { min-height: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sf-aurora::before { animation-duration: 24s; }
+  .sf-aurora::after { animation-duration: 29s; }
+  .sf-aurora-light { animation-duration: 32s; }
+  .sf-ribbon { animation-duration: 28s; }
+  .sf-ribbon.second { animation-duration: 32s; }
+  .sf-ribbon.third { animation-duration: 36s; }
+  .sf-stream { animation-duration: 18s; }
+  .sf-stream.second { animation-duration: 22s; }
+  .sf-particle { animation-timing-function: ease-in-out; opacity: .25; }
+  .sf-console-welcome.sf-hud::before {
+    background: linear-gradient(90deg,#6b372f 0%,#884233 20%,#ffb17b 44%,#f46b47 55%,#864233 77%,#6b372f 100%);
+    background-size: 220% 100%;
+    animation: sf-hud-rail 10s ease-in-out infinite alternate;
+  }
+  @keyframes sf-hud-rail {
+    from { background-position: 0% 50%; }
+    to { background-position: 100% 50%; }
+  }
+  .shell :is(.nav button,.nav a,.primary,.secondary,.profile-button,.sf-project-row,.install-side), .sf-policy-close {
+    transition: background-color .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease, transform .18s ease;
+  }
+  .shell .sf-track > span, .shell .sf-bar-slot > span { transition: width .3s ease-out, height .3s ease-out; }
+}
+@media (hover:hover) and (prefers-reduced-motion: no-preference) {
+  .shell .primary:hover, .shell .secondary:hover, .sf-policy-close:hover { transform: translateY(-1px); }
+  .shell .primary:active, .shell .secondary:active, .sf-policy-close:active { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-hud::before, .sf-aurora::before, .sf-aurora::after, .sf-aurora-light, .sf-flux *, .sf-particle { animation: none !important; }
+  .shell :is(.primary,.secondary,.sf-project-row,.sf-track > span,.sf-bar-slot > span), .sf-policy-close { transition: none !important; }
+}

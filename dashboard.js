@@ -95,6 +95,45 @@ window.startWorkspace = function (
       : accountName.slice(0, 50);
   let view = "home",
     mode = "projects";
+  // The notice belongs to this workspace session, not to a shared account or database.
+  let policyRemaining = 5000;
+  let policyLastVisible = null;
+  let policyDismissed = false;
+  let policyClock;
+  function syncPolicyNotice() {
+    const now = performance.now();
+    if (policyLastVisible !== null)
+      policyRemaining = Math.max(0, policyRemaining - (now - policyLastVisible));
+    const box = $("sfPolicyNotice");
+    const visible = view === "home" && !policyDismissed && box &&
+      !document.querySelector(".shell").hidden && !document.hidden;
+    policyLastVisible = visible && policyRemaining > 0 ? now : null;
+    if (box) {
+      const wait = box.querySelector("[data-policy-wait]");
+      const close = box.querySelector("[data-policy-dismiss]");
+      const ready = policyRemaining <= 0;
+      if (wait) {
+        wait.hidden = ready;
+        if (!ready) wait.textContent = "Cerrar en " + Math.ceil(policyRemaining / 1000) + " s";
+      }
+      if (close) {
+        close.hidden = !ready;
+        close.disabled = !ready;
+      }
+    }
+    if (policyRemaining <= 0 && policyClock) {
+      clearInterval(policyClock);
+      policyClock = null;
+    }
+  }
+  function policyNotice() {
+    if (policyDismissed)
+      return '<div class="sf-policy-reopen"><button type="button" data-policy-reopen class="secondary"><span aria-hidden="true">!</span> Ver aviso de uso responsable</button></div>';
+    const ready = policyRemaining <= 0;
+    return '<aside id="sfPolicyNotice" class="sf-console-policy" aria-label="Aviso de uso responsable"><div class="sf-policy-header"><span class="sf-policy-icon" aria-hidden="true">!</span><div class="sf-policy-title"><strong>Aviso de uso responsable</strong><small>Información confidencial · normas de acceso</small></div><span class="sf-policy-wait" data-policy-wait' + (ready ? " hidden" : "") + '>Cerrar en ' + Math.ceil(policyRemaining / 1000) + ' s</span><button type="button" class="sf-policy-close" data-policy-dismiss' + (ready ? "" : " hidden disabled") + ' aria-label="Cerrar aviso de uso responsable"><span aria-hidden="true">×</span> Cerrar</button></div><p>SF Community es una plataforma exclusiva para trabajadores y miembros autorizados que manejan información sensible. Cada usuario es responsable del uso de sus permisos. Cualquier intento de divulgar información confidencial sin autorización dará lugar a la revocación inmediata del acceso y podrá conllevar sanciones o restricciones adicionales según las normas internas. Usa la plataforma correctamente y cumple con tus tareas.</p></aside>';
+  }
+  policyClock = setInterval(syncPolicyNotice, 200);
+  document.addEventListener("visibilitychange", syncPolicyNotice);
   const esc = (s) =>
     String(s).replace(
       /[&<>"']/g,
@@ -386,7 +425,7 @@ window.startWorkspace = function (
           year: "numeric",
         }),
       ) +
-      '</p><div class="sf-hud-meta"><span><b>' + projects.length + '</b> PROYECTOS</span><span><b>' + pending.length + '</b> PENDIENTES</span></div></div><div class="sf-hud-telemetry"><img class="sf-hud-logo" src="assets/sf-logo.webp" alt="SF" width="64" height="64"><div class="sf-hud-reading"><span>AVANCE GLOBAL</span><div class="sf-hud-dial" style="--sf-score:' + pct + '%" role="img" aria-label="Avance global: ' + pct + ' por ciento"><div><strong>' + pct + '<small>%</small></strong></div></div><span>' + allDone + '/' + allCount + ' FINALIZADOS</span></div></div><details class="sf-console-policy"' + (matchMedia("(min-width: 761px)").matches ? " open" : "") + '><summary><span class="sf-policy-icon" aria-hidden="true">!</span><span><strong>Aviso de uso responsable</strong><small>Información confidencial · normas de acceso</small></span><span class="sf-policy-chevron" aria-hidden="true">⌄</span></summary><p>SF Community es una plataforma exclusiva para trabajadores y miembros autorizados que manejan información sensible. Cada usuario es responsable del uso de sus permisos. Cualquier intento de divulgar información confidencial sin autorización dará lugar a la revocación inmediata del acceso y podrá conllevar sanciones o restricciones adicionales según las normas internas. Usa la plataforma correctamente y cumple con tus tareas.</p></details><div class="sf-console-actionbar"><span class="sf-action-caption">OPERACIONES / CREAR</span><div class="sf-quick sf-console-actions">' +
+      '</p><div class="sf-hud-meta"><span><b>' + projects.length + '</b> PROYECTOS</span><span><b>' + pending.length + '</b> PENDIENTES</span></div></div><div class="sf-hud-telemetry"><img class="sf-hud-logo" src="assets/sf-logo.webp" alt="SF" width="64" height="64"><div class="sf-hud-reading"><span>AVANCE GLOBAL</span><div class="sf-hud-dial" style="--sf-score:' + pct + '%" role="img" aria-label="Avance global: ' + pct + ' por ciento"><div><strong>' + pct + '<small>%</small></strong></div></div><span>' + allDone + '/' + allCount + ' FINALIZADOS</span></div></div>' + policyNotice() + '<div class="sf-console-actionbar"><span class="sf-action-caption">OPERACIONES / CREAR</span><div class="sf-quick sf-console-actions">' +
       add("projects", "＋ Proyecto") +
       add("tasks", "＋ Tarea") +
       '<button class="primary" data-biz-action="new" data-biz-value="">＋ Empresa</button></div></div></section><div class="sf-metrics">' +
@@ -710,6 +749,7 @@ window.startWorkspace = function (
         "</p>" +
         h;
     $("content").innerHTML = h;
+    syncPolicyNotice();
     renderProjectNav();
     const live = $("nexoraLive");
     if (live) {
@@ -858,6 +898,20 @@ window.startWorkspace = function (
   });
   $("search").oninput = () => render();
   $("content").onclick = (e) => {
+    if (e.target.closest("[data-policy-dismiss]")) {
+      syncPolicyNotice();
+      if (policyRemaining > 0) return;
+      policyDismissed = true;
+      render();
+      $("content").querySelector("[data-policy-reopen]")?.focus({ preventScroll: true });
+      return;
+    }
+    if (e.target.closest("[data-policy-reopen]")) {
+      policyDismissed = false;
+      render();
+      $("content").querySelector("[data-policy-dismiss]")?.focus({ preventScroll: true });
+      return;
+    }
     if (e.target.closest("[data-manage-work]")) {
       $("sfManageWork")?.click();
       return;
